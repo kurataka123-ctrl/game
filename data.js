@@ -1475,22 +1475,23 @@ const SCENES = {
           explain: "~gsjihuSlh/PKUFyDy8OG5I2LzuSC7eWD49WGrOyR5MuO5OmV5+zJ3PiG4+aG5N6G5ayM1O6J/diG982GrPOR5MqO5OqV5OHO5e6G4e8=",
           plus: "~huTXhueuh/D2guzNg+PVhqzskeT+juTPmdnk",
         },
-        // Q2 駅の看板の駅ナンバー
-        //   【要確認：改札の外から見えるか。選択肢の2つ（ちがう番号）が正しいか。直すときは choices・explain】
-        {
-          unless: "indoor",
-          ask: "~jMLzhuSDg+7uh/DahvfOg7bckeTljuTDleTnzub5jMbohub8huaeh/H1gu7ZhvfKipH7",
-          choices: ["~LjZDXA==", "~LjZAVQ==", "~LjZAVA=="],
-          answer: 3,
-          explain: "~gsjihuSlh/PKKj5TVJXkxcLY84bh7S42leTKyd7eg+n9huTYhuS6h/DuguzyhvbnjIrhl/XsjuTpns/IzubzhuDHhuT5huSLh/Dngu3kguPPgKLTkeTGiO3jleTuzub5huP+huTWhuSxh/Ln",
-        },
-        // Q3 1日平均の乗降人員（2025年度。出典：京成電鉄「駅別乗降人員」）【要確認：数値を直すときは choices・explain】
+        // Q2 1日平均の乗降人員（2025年度。出典：京成電鉄「駅別乗降人員」）【要確認：数値を直すときは choices・explain】
+        //   11/28 たかさん：Q3 から Q2 へ（駅ナンバーを Q5 へ回したため）
         {
           unless: "indoor",
           ask: "~huTlhuSDjdXgguzLVJDywMjdwYD86obk2IHcuo3r6IXX34DlxIqR7EBVU1iA3MKA34uLzuyC7MqG9uSCmeCW2PSJ39+Z2fo=",
           choices: ["~gtHyV0kYVEKB29c=", "~gtHyUUkdVEKB29c=", "~gtHyUEkYVEKB29c="],
           answer: 3,
           explain: "~gsjihuSlh/PKhtnhUFpQVR2AyN+O0eSG9uWDgMeVx9uO5M6V5MoYSERWWInf35Xl58jU44bg+obk7IbkiYHQ8oTnxYb38oaswpHk5Y7n7pXn9s7l0obg8Ybl9A==",
+        },
+        // Q3 運賃表の一番高い運賃【要確認：遊ぶ日の直前に確かめる。直すときは choices・answer・explain】
+        //   11/28 たかさん：Q5 から Q3 へ（駅ナンバーを Q5 へ回したため）
+        {
+          unless: "indoor",
+          ask: "~jOT9jdaujNPNguzChvbkgZXklfDLhM79leThxOX5jdLuhuTZhuSph/Pqgu/sisr6",
+          choices: ["~VElEUFXI4vQ=", "~VElCUlXI4vQ=", "~VElDXFXI4vQ="],
+          answer: 2,
+          explain: "~gsjihuSlh/PKUEFRUkaA46uH88WO0eSG9uWGrM2R5PKO5NuV5MLFxf6G4PyG5/2G5IOH8+6C7eSM9+6NnueaxMmO5/eew+7O5vmG4MOG5/SM+I+D69iC7OGG9O2GrM6R5eM=",
         },
         // Q4 改札の前の自動販売機の台数【要確認：遊ぶ日の直前に数える。直すときは choices・answer・explain】
         {
@@ -1500,13 +1501,15 @@ const SCENES = {
           answer: 2,
           explain: "~gsjihuSlh/PKVYjq1ZXkxcLY84bh7Ybk5Ybkq4fz4YLs44LC1Yas75Hk5Y7kzZXk9s7m/4bgxoPV4YbkiIfz6oLsy4b054at5ZvC5I7n95DA2M7l5Ybj7YbnxYbmqYfzxYLs+Yb25w==",
         },
-        // Q5 運賃表の一番高い運賃【要確認：遊ぶ日の直前に確かめる。直すときは choices・answer・explain】
+        // Q5 駅ナンバー
+        //   11/28 たかさん：Q2 から Q5 へ回し、問題文を「この駅の駅ナンバーは？　駅のどこかに書いてあるぜ。」に変えた
+        //   【要確認：改札の外から見えるか。選択肢の2つ（ちがう番号）が正しいか。直すときは choices・explain】
         {
           unless: "indoor",
-          ask: "~jOT9jdaujNPNguzChvbkgZXklfDLhM79leThxOX5jdLuhuTZhuSph/Pqgu/sisr6",
-          choices: ["~VElEUFXI4vQ=", "~VElCUlXI4vQ=", "~VElDXFXI4vQ="],
-          answer: 2,
-          explain: "~gsjihuSlh/PKUEFRUkaA46uH88WO0eSG9uWGrM2R5PKO5NuV5MLFxf6G4PyG5/2G5IOH8+6C7eSM9+6NnueaxMmO5/eew+7O5vmG4MOG5/SM+I+D69iC7OGG9O2GrM6R5eM=",
+          ask: "~huTlhuSDjdXgguzLjNHghq7ukebSjub1lebZzuXdit3yhuX2jMKoh/PLguzMhvf2hqzvkeTKi/7dleThzuXUhuDvhuf9huSxh/Ln",
+          choices: ["~LjZDXA==", "~LjZAVQ==", "~LjZAVA=="],
+          answer: 3,
+          explain: "~gsjihuSlh/PKKj5TVJXkxcLY84bh7S42leTKyd7eg+n9huTYhuS6h/DuguzyhvbnjIrhl/XsjuTpns/IzubzhuDHhuT5huSLh/Dngu3kguPPgKLTkeTGiO3jleTuzub5huP+huTWhuSxh/Ln",
         },
 
         // ---- 電車の問題（家の中で進める日も出す） ----
