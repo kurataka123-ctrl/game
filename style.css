@@ -245,7 +245,9 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   background: linear-gradient(rgba(0, 0, 0, .6), rgba(0, 0, 0, .3));
   font-size: 14px;
 }
-.chapter {
+/* 上の帯の章の名前。iPhone の会話の章の区切り（.msg.chapter）には当てない
+   （当たると、会話のはじめは区切りが上に離れて出て、会話が長くなると高さが0になって消えるため） */
+.topbar .chapter {
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -1579,6 +1581,17 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
   text-overflow: ellipsis;
 }
 .chat-title::before { content: "💬 "; }
+/* 幅の狭いiPhone（初代SEの大きさ、幅320）でも、上の名前（「イーブイと なかまたち」など）が切れないようにする。
+   字を少し小さくし、ボタンの余白とすきまを詰める（iPhone 13 などの大きさでは、今までどおり） */
+@media (max-width: 360px) {
+  .chat-head { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .chat-head .icon-btn { min-width: 40px; padding: 6px 8px; }
+  .chat-title { font-size: 15px; }
+}
+/* 幅320 では、名前の前の 💬 を省いて、実物の字の幅が少しちがっても入るように余白を残す */
+@media (max-width: 340px) {
+  .chat-title::before { content: none; }
+}
 .chat-log {
   flex: 1;
   min-height: 0;

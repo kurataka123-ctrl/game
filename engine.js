@@ -52,6 +52,10 @@
   // PCで index.html を直接開いたとき（file://）。公開したページ（iPhone など）では false
   //   data.js の条件「pcDirect」（4-6 の終わりの画面の「友情出演」など）に使う
   const PC_DIRECT = location.protocol === "file:";
+  // iPhone：公開したページを、タッチの画面で開いたとき（PCで直接開いたときは、タッチの画面でも PC とみなす）
+  //   PCの場面へ進む合言葉（駅名・ただいま）を入れても、その場面を始めない（イーブイが data.js の UI の keywordPc を言う）
+  //   クリア後の「おたのしみ」は出さない（PCだけに置く。設計書 第11節）
+  const PHONE = TOUCH && !PC_DIRECT;
 
   // ==============================================================
   // 2. 小さな道具
@@ -690,10 +694,17 @@
   //   画像が見つからない行は、絵を出さずに、今までどおり（glow の形）で進む
   const picFound = {};   // 画像の場所（data.js の image）→ 探した結果の Promise
   const picDone = {};    // 探し終えた結果（見つかれば画像の場所、なければ ""）
+  // 画像の名前は、data.js の書き方 → 濁点（゛）を分けた形（NFD）→ 濁点をつなげた形（NFC）の順にためす
+  //   Mac で保存した名前は、「グ」が「ク＋゛」のように分かれた形になることがある（Windows へ移しても、そのまま残る）
+  const picNames = (path) => Array.from(new Set([String(path), String(path).normalize("NFD"), String(path).normalize("NFC")]));
+  // カタカナの名前も読めるように、フォルダ名・ファイル名を1つずつ URL の形にする
+  const picUrl = (path) => `${ART_DIR}/${String(path).split("/").map(encodeURIComponent).join("/")}`;
   function findPicture(path) {
     if (!picFound[path]) {
       picFound[path] = new Promise((resolve) => {
         const img = new Image();
+        const names = picNames(path);
+        let k = 0;
         let timer = null;
         const done = (src) => {
           if (Object.prototype.hasOwnProperty.call(picDone, path)) return;
@@ -702,10 +713,14 @@
           resolve(src);
         };
         img.onload = () => done(img.src);
-        img.onerror = () => done("");
+        // 見つからなければ、次の書き方でためす（どれでも見つからなければ、ないものとして進む）
+        img.onerror = () => {
+          k += 1;
+          if (k < names.length) img.src = picUrl(names[k]);
+          else done("");
+        };
         timer = setTimeout(() => done(""), 4000);   // 4秒たっても読めなければ、ないものとして進む（止まらないように）
-        // カタカナの名前も読めるように、フォルダ名・ファイル名を1つずつ URL の形にする
-        img.src = `${ART_DIR}/${String(path).split("/").map(encodeURIComponent).join("/")}`;
+        img.src = picUrl(names[0]);
       });
     }
     return picFound[path];
@@ -3798,7 +3813,8 @@
     const e = sc.end || {};
     gen += 1;
     state.atEnd = true;
-    if (e.complete === true) state.finished = true;   // 最終章を終えた記録（タイトル画面に「おたのしみ」を出す）
+    // 最終章を終えた記録（タイトル画面に「おたのしみ」を出す）。iPhone では記録しない（おたのしみはPCだけ）
+    if (e.complete === true && !PHONE) state.finished = true;
     storage.save(state);
     SND.setMode(sc.mute ? "off" : "short");   // 終わりの画面では、くり返す音（風など）を止める
     SND.ambient(null);
@@ -4350,6 +4366,9 @@
       st.cleared = unionList(st.cleared, strList(bonusRec.cleared).filter((w) => CHARS[w]));
       st.counts = maxCounts(st.counts, bonusRec.counts);
     }
+    // iPhone では、最終章を終えた記録を使わない（タイトル画面に「おたのしみ」を出さない。おたのしみはPCだけ。設計書 第11節）
+    //   前の版で、iPhone に「ただいま」を入れて最終章を終えた記録が残っていても、同じ
+    if (PHONE) st.finished = false;
     return st;
   }
 
@@ -4382,6 +4401,9 @@
     }
     return null;
   }
+  // iPhone で入れても始めない合言葉：PCの場面（mode が "chat" でない場面）へ進むもの（駅名・ただいま）
+  //   2-5続きの鏡の入力欄（iPhone）で駅名を答える道は、合言葉ではないので、今までどおり
+  const pcOnly = (id) => PHONE && deviceOf(id) === "pc";
 
   // 合言葉の場面から始める（なかまノートの記録は引きつぐ）
   function startFrom(id) {
@@ -4403,6 +4425,12 @@
       onsubmit: (e) => {
         e.preventDefault();
         const id = findKeyword(field.value);
+        // iPhone で、PCの場面へ進む合言葉（駅名・ただいま）：場面は始めず、イーブイが「パソコンで」と言う
+        if (id && pcOnly(id)) {
+          msg.textContent = T("keywordPc");
+          field.blur();
+          return;
+        }
         if (id) {
           inputSound("correct");
           msg.textContent = T("keywordOk");
@@ -4439,6 +4467,15 @@
     try {
       history.replaceState(null, "", location.pathname + (DEBUG ? "?debug" : ""));
     } catch (e) { /* 消せなくても遊べる */ }
+    // iPhone で、PCの場面へ進む合言葉：場面は始めず、タイトル画面の上で、イーブイが「パソコンで」と言う
+    if (pcOnly(id)) {
+      showTitle();
+      openOverlay(el("div", { class: "panel" },
+        el("p", { class: "panel-text", text: T("keywordPc") }),
+        el("div", { class: "panel-buttons" },
+          el("button", { class: "btn primary", type: "button", text: T("ok"), onclick: closeOverlay }))));
+      return true;
+    }
     const save = storage.load();
     // 遊び直し（なかまの場面へ）の途中なら、いちばん先まで進んだ所とくらべる
     const at = save && save.main && save.main.scene ? save.main.scene : save && save.scene;
@@ -4463,7 +4500,7 @@
   const UI_KEYS = [
     "resume", "newGame", "keywordButton", "confirmNew", "cancel",
     "keywordTitle", "keywordNote", "keywordPlaceholder", "keywordSubmit", "keywordOk", "keywordWrong",
-    "keywordEmpty", "keywordReceived", "keywordResume", "keywordStart", "back",
+    "keywordEmpty", "keywordReceived", "keywordResume", "keywordStart", "keywordPc", "back",
     "inputPrompt", "inputPlaceholder", "namePlaceholder", "submit", "send", "hint", "chatHint", "chatHintSay", "inputBack",
     "skip", "wrong", "next", "draft", "chatTitle", "searchButton", "searchWait", "searchManual", "searchCancel",
     "wordGet", "wordFrom", "wordGetChat", "wordNote", "ok", "metToast",
@@ -5589,12 +5626,15 @@
     const select = el("select", { class: "debug-select" },
       Object.keys(SCN).map((id) => el("option", { value: id, text: id + (SCN[id].draft ? "（仮）" : "") })));
     // 暗号の合言葉（# で始まる）は、URLやQRコードにできないので、数だけ表示する
+    // 「〜でひらく」とQRコードは、いちばん前の書き方だけ（ほかの書き方：漢字の形など。data.js の YUMENOHEYA など）
     const keyRows = Object.entries(KEYS).map(([id, words]) => {
       const plain = toArray(words).filter((w) => !String(w).trim().startsWith("#"));
       const hidden = toArray(words).length - plain.length;
       return el("div", { class: "debug-kw" },
-        el("div", {}, el("b", { text: plain.join("・") || "（暗号のみ）" }), hidden ? `（ほかに暗号${hidden}つ）` : "", ` → ${id}`),
-        plain.map((w) => {
+        el("div", {}, el("b", { text: plain[0] || "（暗号のみ）" }),
+          plain.length > 1 ? `（ほかの書き方：${plain.slice(1).join("・")}）` : "",
+          hidden ? `（ほかに暗号${hidden}つ）` : "", ` → ${id}${deviceOf(id) === "pc" ? "（PCの場面。iPhoneで入れても始まらない）" : ""}`),
+        plain.slice(0, 1).map((w) => {
           const url = `${base}?key=${encodeURIComponent(w)}`;
           return [
             el("a", { href: `${url}&debug`, text: `「${w}」でひらく` }),
@@ -5611,7 +5651,7 @@
         el("button", { type: "button", text: "なかまと言葉を全部にする", onclick: () => { state.met = PARTY.slice(); state.words = PARTY.slice(); state.cleared = PARTY.slice(); storage.save(state); updateParty(); toast("なかまと言葉を全部そろえました（なかまの場面へは、PCとiPhoneの両方の仲間が出ます）"); } }),
         el("button", { type: "button", text: "記録（セーブ）を消す（おたのしみの記録も）", onclick: () => { storage.clear(); bonusStore.clear(); bonusRec = {}; state = freshState(); updateParty(); toast("記録を消しました（おたのしみの記録も消しました）"); } }),
         // クリア後のおたのしみを試すため（タイトル画面に「おたのしみ」が出る）
-        el("button", { type: "button", text: "最終章を終えた記録をつける", onclick: () => { state.finished = true; storage.save(state); toast("最終章を終えた記録をつけました（タイトル画面に「おたのしみ」が出ます）"); } }),
+        el("button", { type: "button", text: "最終章を終えた記録をつける", onclick: () => { state.finished = true; storage.save(state); toast(PHONE ? "最終章を終えた記録をつけました（iPhoneのタイトル画面には「おたのしみ」は出ません。PCだけです）" : "最終章を終えた記録をつけました（タイトル画面に「おたのしみ」が出ます）"); } }),
         // 公園で気配を探す（GPSヒント機能）の記録だけを消す（見つけた公園・手動で増やした数・続けて見つからなかった回数）
         el("button", { type: "button", text: "気配の記録を消す", onclick: () => { clearParks(); storage.save(state); toast("気配の記録を消しました"); } })),
       el("h4", { text: "遊ぶ前の準備：友達の呼び名（ちがう呼び名にするときだけ。このPCだけに記録）" }),
