@@ -267,6 +267,8 @@ const CHARACTERS = {
 
   // クリア後のおたのしみ（強いモード）だけで、1-3 の花畑に立つ。話しかけると仲間になる
   papa:      { name: "パパ",         emoji: "👨", color: "#a7b8d8" },
+  // クリア後のおたのしみ（強いモード）で負けたときだけ出る（HARD_MAMA）。戦いにも、花畑の地図にも出ない
+  mama:      { name: "ママ",         emoji: "👩", color: "#e8b4a6" },
 
   // 1-1 の森：イーブイがかくれている茂み（歩けるマップで調べると、イーブイとの会話が始まる）
   bush:      { name: "茂み",         emoji: "🌿", color: "#8cc46f" },
@@ -1108,6 +1110,8 @@ const SCENES = {
     lines: [
       "ブースター：人の手では分からないくらい、ほんのりだけどね。ぼくには分かるんだ。",
       "ブースター：ぼく、温かいごはんをみんなで食べる時間が好きなんだ。",
+      // クリア後の強いモードで出るママの前ふり（文言は変えない）
+      "ブースター：この台所、ときどきチャーハンのいいにおいがするんだ。",
       "ブースター：湯気の向こうで、みんなが笑ってるのを見ると、こっちまで温かくなるよ。",
       "ブースター：眠くなっても、みんなの声を聞いてると目が覚めちゃうんだ。",
       "イーブイ：だれかを温める毎日か……。いいなあ。",
@@ -1471,22 +1475,23 @@ const SCENES = {
           explain: "~gsjihuSlh/PKUFyDy8OG5I2LzuSC7eWD49WGrOyR5MuO5OmV5+zJ3PiG4+aG5N6G5ayM1O6J/diG982GrPOR5MqO5OqV5OHO5e6G4e8=",
           plus: "~huTXhueuh/D2guzNg+PVhqzskeT+juTPmdnk",
         },
-        // Q2 駅の看板の駅ナンバー
-        //   【要確認：改札の外から見えるか。選択肢の2つ（ちがう番号）が正しいか。直すときは choices・explain】
-        {
-          unless: "indoor",
-          ask: "~jMLzhuSDg+7uh/DahvfOg7bckeTljuTDleTnzub5jMbohub8huaeh/H1gu7ZhvfKipH7",
-          choices: ["~LjZDXA==", "~LjZAVQ==", "~LjZAVA=="],
-          answer: 3,
-          explain: "~gsjihuSlh/PKKj5TVJXkxcLY84bh7S42leTKyd7eg+n9huTYhuS6h/DuguzyhvbnjIrhl/XsjuTpns/IzubzhuDHhuT5huSLh/Dngu3kguPPgKLTkeTGiO3jleTuzub5huP+huTWhuSxh/Ln",
-        },
-        // Q3 1日平均の乗降人員（2025年度。出典：京成電鉄「駅別乗降人員」）【要確認：数値を直すときは choices・explain】
+        // Q2 1日平均の乗降人員（2025年度。出典：京成電鉄「駅別乗降人員」）【要確認：数値を直すときは choices・explain】
+        //   11/28 たかさん：Q3 から Q2 へ（駅ナンバーを Q5 へ回したため）
         {
           unless: "indoor",
           ask: "~huTlhuSDjdXgguzLVJDywMjdwYD86obk2IHcuo3r6IXX34DlxIqR7EBVU1iA3MKA34uLzuyC7MqG9uSCmeCW2PSJ39+Z2fo=",
           choices: ["~gtHyV0kYVEKB29c=", "~gtHyUUkdVEKB29c=", "~gtHyUEkYVEKB29c="],
           answer: 3,
           explain: "~gsjihuSlh/PKhtnhUFpQVR2AyN+O0eSG9uWDgMeVx9uO5M6V5MoYSERWWInf35Xl58jU44bg+obk7IbkiYHQ8oTnxYb38oaswpHk5Y7n7pXn9s7l0obg8Ybl9A==",
+        },
+        // Q3 運賃表の一番高い運賃【要確認：遊ぶ日の直前に確かめる。直すときは choices・answer・explain】
+        //   11/28 たかさん：Q5 から Q3 へ（駅ナンバーを Q5 へ回したため）
+        {
+          unless: "indoor",
+          ask: "~jOT9jdaujNPNguzChvbkgZXklfDLhM79leThxOX5jdLuhuTZhuSph/Pqgu/sisr6",
+          choices: ["~VElEUFXI4vQ=", "~VElCUlXI4vQ=", "~VElDXFXI4vQ="],
+          answer: 2,
+          explain: "~gsjihuSlh/PKUEFRUkaA46uH88WO0eSG9uWGrM2R5PKO5NuV5MLFxf6G4PyG5/2G5IOH8+6C7eSM9+6NnueaxMmO5/eew+7O5vmG4MOG5/SM+I+D69iC7OGG9O2GrM6R5eM=",
         },
         // Q4 改札の前の自動販売機の台数【要確認：遊ぶ日の直前に数える。直すときは choices・answer・explain】
         {
@@ -1496,13 +1501,15 @@ const SCENES = {
           answer: 2,
           explain: "~gsjihuSlh/PKVYjq1ZXkxcLY84bh7Ybk5Ybkq4fz4YLs44LC1Yas75Hk5Y7kzZXk9s7m/4bgxoPV4YbkiIfz6oLsy4b054at5ZvC5I7n95DA2M7l5Ybj7YbnxYbmqYfzxYLs+Yb25w==",
         },
-        // Q5 運賃表の一番高い運賃【要確認：遊ぶ日の直前に確かめる。直すときは choices・answer・explain】
+        // Q5 駅ナンバー
+        //   11/28 たかさん：Q2 から Q5 へ回し、問題文を「この駅の駅ナンバーは？　駅のどこかに書いてあるぜ。」に変えた
+        //   【要確認：改札の外から見えるか。選択肢の2つ（ちがう番号）が正しいか。直すときは choices・explain】
         {
           unless: "indoor",
-          ask: "~jOT9jdaujNPNguzChvbkgZXklfDLhM79leThxOX5jdLuhuTZhuSph/Pqgu/sisr6",
-          choices: ["~VElEUFXI4vQ=", "~VElCUlXI4vQ=", "~VElDXFXI4vQ="],
-          answer: 2,
-          explain: "~gsjihuSlh/PKUEFRUkaA46uH88WO0eSG9uWGrM2R5PKO5NuV5MLFxf6G4PyG5/2G5IOH8+6C7eSM9+6NnueaxMmO5/eew+7O5vmG4MOG5/SM+I+D69iC7OGG9O2GrM6R5eM=",
+          ask: "~huTlhuSDjdXgguzLjNHghq7ukebSjub1lebZzuXdit3yhuX2jMKoh/PLguzMhvf2hqzvkeTKi/7dleThzuXUhuDvhuf9huSxh/Ln",
+          choices: ["~LjZDXA==", "~LjZAVQ==", "~LjZAVA=="],
+          answer: 3,
+          explain: "~gsjihuSlh/PKKj5TVJXkxcLY84bh7S42leTKyd7eg+n9huTYhuS6h/DuguzyhvbnjIrhl/XsjuTpns/IzubzhuDHhuT5huSLh/Dngu3kguPPgKLTkeTGiO3jleTuzub5huP+huTWhuSxh/Ln",
         },
 
         // ---- 電車の問題（家の中で進める日も出す） ----
@@ -1953,6 +1960,7 @@ const SCENES = {
   //  パパは、倒木（本当の家ではソファ）にかくれていて、姿は見えない（hidden: true）。
   //    倒木の右下のチョウチョに話しかける所（[13, 5]）から、左を押すと（倒木の [12, 5]）、パパに会える。
   //  負けたら、戦いを終えて、この場面（仲間を集める所）へもどる（BATTLES の retreat）。
+  //    負けたときは、まずママの場面（HARD_MAMA。PCのみ）。そのあと、
   //    パパなしで負けたときは、負けた回数でパパの声のヒントが変わる（HARD_HINT）。
   //  セリフは【仮】です。
   hard_start: {
@@ -2247,6 +2255,37 @@ const HARD_HINT = {
   ],
 };
 
+// ---------------- 強いモードで負けたときのママの場面（設計書 11/12版） ----------------
+//  強いモードの雪だるま戦（弟戦・合体戦）で負けたときだけ、パパの声のヒントより先に出す（ふつうのモードでは出さない）。
+//  場所は、夢の小川（本当の家では台所）のそば。ママは戦いに加わらず、仲間にもならず、地図にも置かない。
+//  チャーハンの効き目は、ハートの全回復だけ（やり直しでハートが6つにもどる所の演出。戦いの数値は変えない）。
+//    if    ：PCで index.html を直接開いたときだけ出す（公開ページ〔iPhone〕には出さない）
+//    count ：ママが出た回数を覚える名前。パパがいてもいなくても、強いモードで負けるたびに1つ増える。
+//            パパの声のヒントの回数（hardLose）は、パパが仲間にいると数えないため、別の名前にしている。
+//            記録に残すので、日をまたいでも、ブラウザを開き直しても数える
+//    bg・bgm：ママの場面の背景と曲（花畑と同じ）。show：画面に出す人物
+//    lines ：1回目・2回目…のセリフ。回数が並べた数より多いときは、最後のセリフを毎回出す。文言は【仮】です。
+//            呼び名（息子さんの呼び名）は、ここに書かない。使うときは pc-images/name.js に置く
+const HARD_MAMA = {
+  if: "pcDirect",
+  count: "hardMama",
+  bg: "memory",
+  bgm: "dream",
+  show: ["mama"],
+  lines: [
+    [
+      "気がつくと、小川のそばで横になっていた。いいにおいがする。",
+      "ママ：あ、起きた？　チャーハンできてるよ。",
+      "ママ：食べたら、もう一回いってらっしゃい。",
+      "チャーハンを食べて、みんなのハートが全部もどった！",
+    ],
+    [   // 2回目以降は、毎回これ
+      "ママ：はい、おかわり。",
+      "チャーハンを食べて、みんなのハートが全部もどった！",
+    ],
+  ],
+};
+
 const BATTLES = {
   // ---- 弟戦：人間組 × 雪だるま弟（10/28 の1戦の仕組みを、そのまま使う）【仮】 ----
   //  雪玉（ハート−2）のあと、大きく息をすいこみ、次のターンに ふぶき（ハート−6）。これをくり返す。
@@ -2370,7 +2409,8 @@ const BATTLES = {
   //  仲間は、花畑で仲間になった3人（友達3人とパパの4人から3人）。主人公と合わせて4人で戦う（choose: 3）。
   //  hard: true … 仲間の組み合わせによっては勝てなくてもよい（?debug の「戦いの点検」に、組み合わせ4通りを出す）
   //  retreat … 負けたら、その場でやり直さずに、戦いを終えて next の場面（仲間を集める所）へもどる
-  //    hint ：負けたときのヒント（下の HARD_HINT）。lines：ヒントのあとに出す文
+  //    mama ：負けたら、まず出すママの場面（上の HARD_MAMA）
+  //    hint ：負けたときのヒント（上の HARD_HINT）。lines：ヒントのあとに出す文
   littleHard: {
     title: "VS 雪だるま弟（強いモード）",
     hard: true,
@@ -2401,6 +2441,7 @@ const BATTLES = {
     // 負けたら、戦いを終えて、仲間を集める所（hard_start）へもどる（その場でやり直さない）
     retreat: {
       next: "hard_start",
+      mama: HARD_MAMA,   // 負けたら、まずママの場面（下の hint より先）
       hint: HARD_HINT,
       lines: ["ニンフィアの声：作戦を立て直そう！　花畑で、もう一度仲間をえらんでね。"],
     },
@@ -2457,6 +2498,7 @@ const BATTLES = {
     },
     retreat: {
       next: "hard_start",
+      mama: HARD_MAMA,   // 負けたら、まずママの場面（下の hint より先）
       hint: HARD_HINT,
       lines: ["ニンフィア：作戦を立て直そう！　花畑で、もう一度仲間をえらんでね。"],
     },
@@ -2508,6 +2550,7 @@ const KEYWORDS = {
 //  最終章を終えたあと（4-6 の終わりの画面を出したあと）は、until を書いた仲間は、終えたら「なかまの場面へ」の
 //  メニューへ戻ります（タイトル画面の上に開く）。8匹とも until を書いています。
 //  最終章を終えたPCでは、iPhoneの5匹も並びます（「ただいま」で8匹と会った記録を持つため。設計書 第11節）。
+//  合言葉やテスト用メニューで最終章へとんで終えたときも、8匹とも並びます（PCの3匹の言葉を、この端末で受けとっていなくても）。
 //    who   : 仲間（CHARACTERS の名前）。この端末で、その仲間の言葉（give）を受けとるとクリア
 //    scene : 遊び直すときに始める場面
 //    label : 名前の上に出す、場面の番号と場所【仮】
