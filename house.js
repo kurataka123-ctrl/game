@@ -274,6 +274,6 @@ const HOUSE = {
     espeon:   { map: "plaza", x: 3.5, y: 3.5 },      // 光の広場のまんなか
     umbreon:  { map: "dream", shine: true },          // リングの光が消えた場所
     vaporeon: { map: "bath", x: 1.5, y: 1 },         // 浴室（鏡）
-    flareon:  { map: "living", x: 1.5, y: 0.5 },     // 台所：冷蔵庫の横
+    flareon:  { map: "living", x: 4, y: 1.25 },      // 台所：換気扇フード（コンロの上）
   },
 };

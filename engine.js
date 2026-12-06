@@ -1101,7 +1101,8 @@
     },
 
     // 言葉を手に入れたときのカード（とじると先へ進む）
-    reveal(id, then) {
+    //   shown：カードを出したときに呼ぶ（なかまノートに加わったお知らせ。giveWord）
+    reveal(id, then, shown) {
       const c = CHARS[id] || {};
       novel.mark.hidden = true;
       logAdd({ who: null, text: `${T("wordGet")}　${T("wordFrom", { who: charName(c) })}「${c.word || ""}」` });
@@ -1113,6 +1114,7 @@
         wordNode(c.word, "big"),
         el("p", { class: "panel-note", text: T("wordNote") }),
         el("button", { class: "btn primary", type: "button", text: T("ok"), onclick: closeOverlay })), then);
+      if (shown) shown();
     },
 
     // 文のあとの演出（data.js の場面の finale。4-6 エピローグ）
@@ -3303,7 +3305,8 @@
     },
 
     // 言葉を手に入れたときの、特別なメッセージ（前の文のあとは、タップしてから出す）
-    reveal(id, then) {
+    //   shown：メッセージを出したときに呼ぶ（なかまノートに加わったお知らせ。giveWord）
+    reveal(id, then, shown) {
       const c = CHARS[id] || {};
       const token = gen;
       const put = () => {
@@ -3318,6 +3321,7 @@
         CV.last = node;
         CV.wait = true;   // このあとに文が続くときは、タップしてから出す
         scrollChat();
+        if (shown) shown();
         then();
       };
       if (CV.wait) chatWaitTap(put);
@@ -3676,9 +3680,14 @@
     if (!state.words.includes(id)) state.words.push(id);
     // この端末でクリアした仲間として記録する（合言葉の場面の give: [ ] では記録しない）
     if (!state.cleared.includes(id)) state.cleared.push(id);
+    // 言葉を受けとったら、その仲間をなかまノートに記録する（まだ記録していなければ）。
+    //   「なかまノートに加わった！」のお知らせと 📖 の数は、言葉のカードを出すときに出す（下の metNotice）
+    //   すでに記録していれば（場面の meet で記録した・合言葉で引きついだ・遊び直し）、お知らせは出さない
+    const fresh = !state.met.includes(id);
+    if (fresh) state.met.push(id);
     storage.save(state);
     const afterWord = () => view.say(sc.afterWord, then, !(hasChoices(sc) || sc.input));
-    view.reveal(id, sc.afterWord ? afterWord : then);
+    view.reveal(id, sc.afterWord ? afterWord : then, fresh ? () => metNotice(id) : null);
   }
 
   function leave(sc, view) {
@@ -3792,6 +3801,9 @@
     }, onHint, onSkip, onBack);
   }
 
+  // 場面の meet：場面のはじめに、なかまノートに記録する
+  //   ふつうの仲間は、言葉を受けとったときに記録する（上の giveWord）。meet を書くのは、
+  //   会ってすぐ同じ場面で言葉を受けとる仲間（1-4 のエーフィ）と、合言葉の場面でまとめて引きつぐとき（[ ]）
   function applyMeet(sc) {
     const list = toArray(sc.meet).filter((id) => CHARS[id]);
     const fresh = list.filter((id) => !state.met.includes(id));
@@ -3801,11 +3813,15 @@
       for (const id of sc.give) if (CHARS[id] && CHARS[id].word && !state.words.includes(id)) state.words.push(id);
     }
     updateParty();
-    // 1匹だけ新しく会ったときに、お知らせを出す
-    if (typeof sc.meet === "string" && fresh.length) {
-      const c = CHARS[sc.meet];
-      toast(T("metToast", { emoji: c.emoji || "", who: charName(c), n: metCount(), total: PARTY.length }));
-    }
+    // 1匹だけ新しく会ったときに、お知らせを出す（[ ] でまとめて引きついだときは出さない）
+    if (typeof sc.meet === "string" && fresh.length) metNotice(sc.meet);
+  }
+  // 「〇〇が なかまノートに加わった！（n/8）」のお知らせと、📖 の数を新しくする
+  function metNotice(id) {
+    const c = CHARS[id];
+    if (!c) return;
+    updateParty();
+    toast(T("metToast", { emoji: c.emoji || "", who: charName(c), n: metCount(), total: PARTY.length }));
   }
 
   // 章の終わりの画面（記録しておき、「つづきから」でこの画面にもどる）
