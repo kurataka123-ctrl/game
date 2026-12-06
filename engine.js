@@ -3802,8 +3802,9 @@
   }
 
   // 場面の meet：場面のはじめに、なかまノートに記録する
-  //   ふつうの仲間は、言葉を受けとったときに記録する（上の giveWord）。meet を書くのは、
-  //   会ってすぐ同じ場面で言葉を受けとる仲間（1-4 のエーフィ）と、合言葉の場面でまとめて引きつぐとき（[ ]）
+  //   8匹とも、言葉を受けとったときに記録する（上の giveWord）。meet を書くのは、
+  //   合言葉の場面でまとめて引きつぐとき（[ ]）だけ（12/6 の3回目に、1-4 のエーフィの meet を消した）
+  //   1匹だけ（"espeon" のような文字）を書いたときは、場面のはじめにお知らせを出す（今は使っていない）
   function applyMeet(sc) {
     const list = toArray(sc.meet).filter((id) => CHARS[id]);
     const fresh = list.filter((id) => !state.met.includes(id));
