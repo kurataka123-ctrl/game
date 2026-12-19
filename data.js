@@ -118,9 +118,12 @@ const SETTINGS = {
 
   // ---- 当日の準備に合わせて切りかえる設定（true / false） ----
   useMirror: true,      // true：浴室の鏡に駅名を書く（本番。12/6）。false：鏡のそばのカードで代用する
-  presentOnMap: false,  // true：プレゼントを隠し、家の地図に星を出す（4-5）。
-                        //       星の場所は、遊ぶPCで ?debug →🛠→「遊ぶ前の準備：プレゼントの場所」で決める
-                        // false：家の人が手渡す（「メリークリスマス」が合図）
+  present: "later",     // プレゼントの渡し方（4-5・4-6）。次の3つから選ぶ
+                        //   "map"   ：隠して、家の地図に星を出す（星の場所は、遊ぶPCで ?debug →🛠→「遊ぶ前の準備：プレゼントの場所」で決める）
+                        //   "hand"  ：家の人が手渡す（「メリークリスマス」が合図）
+                        //   "later" ：当日は渡さない（「あとで家の人から届く」と伝える）
+                        // 遊ぶPCで ?debug →🛠→「遊ぶ前の準備：プレゼントの渡し方」で選ぶと、そちらが優先する（このPCだけに記録）。
+                        // ここを直さずに、当日の朝でも切りかえられる。何も選ばなければ "later"（用意できなかったときは、何もしなくてよい）
 
   // ---- 音（設計書 第13節。効果音は Web Audio API の合成音で、音声ファイルは使わない。鳴らす仕組みは sound.js） ----
   //  曲（BGM）だけは、bgm フォルダの音声ファイルを使います（下の bgm）。
@@ -1905,9 +1908,11 @@ const SCENES = {
   },
 
   // ---- 4-5 プレゼント ----
-  //  SETTINGS の presentOnMap で、「地図で光らせる」と「家の人が手渡す」を切りかえる
-  //  地図で光らせるときは、家全体の地図を出して、プレゼントの場所に星を出す（作る順番5）
-  //  星の場所は、遊ぶPCで決めておく（?debug →🛠→「遊ぶ前の準備：プレゼントの場所」）
+  //  プレゼントの渡し方（SETTINGS の present。遊ぶPCの🛠で選んだときは、そちら）で、3通りに切りかえる
+  //    presentOnMap（"map"）  ：家全体の地図を出して、プレゼントの場所に星を出す（作る順番5）
+  //                            星の場所は、遊ぶPCで決めておく（?debug →🛠→「遊ぶ前の準備：プレゼントの場所」）
+  //    どちらでもない（"hand"）：家の人が手渡す（「メリークリスマス」が合図）
+  //    presentLater（"later"）：当日は渡さない。夢の世界から届くのに時間がかかる、あとで家の人から届く、と伝える
   final_present: {
     bgm: "final",
     show: ["eevee", "glaceon", "sylveon", "espeon", "umbreon", "vaporeon", "flareon", "jolteon", "leafeon"],
@@ -1922,13 +1927,18 @@ const SCENES = {
       { if: "presentOnMap", text: "家の地図の一か所が、星のように光った。" },
       { if: "presentOnMap", text: "イーブイ：光っている場所を、探してみて！　地図があれば、きっと見つかるよ。" },
       // 家の人が手渡す場合
-      { unless: "presentOnMap", text: "イーブイ：でも、ぼくたちだけじゃ、{name}の世界まで届けられなくて……。" },
-      { unless: "presentOnMap", text: "イーブイ：それで、家の人にあずけておいたんだ。" },
-      { unless: "presentOnMap", text: "イーブイ：家の人に、「メリークリスマス」って言ってみて！" },
+      { unless: ["presentOnMap", "presentLater"], text: "イーブイ：でも、ぼくたちだけじゃ、{name}の世界まで届けられなくて……。" },
+      { unless: ["presentOnMap", "presentLater"], text: "イーブイ：それで、家の人にあずけておいたんだ。" },
+      { unless: ["presentOnMap", "presentLater"], text: "イーブイ：家の人に、「メリークリスマス」って言ってみて！" },
+      // 当日は渡さない場合
+      { if: "presentLater", text: "イーブイ：でも、夢の世界から{name}の世界までは、届くのに時間がかかるみたいで……。" },
+      { if: "presentLater", text: "イーブイ：届いたら、家の人から渡してもらうね。" },
+      { if: "presentLater", text: "エーフィ：……少し先の未来に、ちゃんと届くのが見えるわ。" },
     ],
     choices: [
       { if: "presentOnMap", text: "見つけた！", next: "epilogue" },
-      { unless: "presentOnMap", text: "プレゼントをもらった！", next: "epilogue" },
+      { unless: ["presentOnMap", "presentLater"], text: "プレゼントをもらった！", next: "epilogue" },
+      { if: "presentLater", text: "楽しみに待ってる！", next: "epilogue" },
     ],
   },
 
@@ -1937,13 +1947,15 @@ const SCENES = {
   //  絵は、PCで index.html を直接開いて、画像があるときだけ出す。
   //  ないときは、9匹が並ぶ画面（4-3 の final_answer と同じ並び）のまま、雪をふらせる。
   //  画面をクリック（Enter）すると、終わりの画面（下の end）。「タイトルへもどる」でタイトル画面へ。
-  //  プレゼントを手渡しにする日（SETTINGS の presentOnMap が false）は、1行目を「受け取ってくれた？」にする。
+  //  1行目は、プレゼントの渡し方（4-5）に合わせる。隠す日は「見つかった？」、手渡しの日は「受け取ってくれた？」、
+  //  当日は渡さない日は「届く日を、ぼくたちも楽しみにしてる！」
   epilogue: {
     bgm: "final",
     show: ["eevee", "glaceon", "sylveon", "espeon", "umbreon", "vaporeon", "flareon", "jolteon", "leafeon"],
     lines: [
       { if: "presentOnMap", text: "イーブイ：見つかった？　よかった……！" },
-      { unless: "presentOnMap", text: "イーブイ：受け取ってくれた？　よかった……！" },
+      { unless: ["presentOnMap", "presentLater"], text: "イーブイ：受け取ってくれた？　よかった……！" },
+      { if: "presentLater", text: "イーブイ：届く日を、ぼくたちも楽しみにしてる！" },
       "イーブイ：またいつでも、夢の部屋で会おうね。{name}、メリークリスマス！",
     ],
     // 文のあとの演出：会話の枠を消して雪をふらせ、snow ミリ秒たったら、最後のイラスト（image）に切りかえる
