@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>前日の準備一覧（イーブイと8つの夢）</title>
+  <style>
+    :root { --ink: #2d2a32; --gold: #c9a24a; --ok: #1f7a3a; --warn: #a1122b; --line: #e4dccb; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #eceae4;
+      color: var(--ink);
+      font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "BIZ UDPGothic", "Yu Gothic", "Meiryo", sans-serif;
+      line-height: 1.7;
+    }
+    .wrap { max-width: 880px; margin: 0 auto; }
+    .box {
+      margin: 0 0 16px;
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: #fff;
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .ver { margin: 0 0 8px; color: #8a8295; font-size: 13px; }
+    .guide ul { margin: 6px 0; padding-left: 1.3em; }
+    .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    button, .linkbtn {
+      font: inherit;
+      font-size: 15px;
+      padding: 8px 18px;
+      border: 1px solid #d2be95;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button.primary { border-color: #ffb547; background: #ffb547; color: #3b2600; font-weight: 700; }
+    button.danger { border-color: var(--warn); background: var(--warn); color: #fff; font-weight: 700; }
+    .count { margin-left: auto; font-weight: 700; }
+    h2 { margin: 0 0 6px; font-size: 18px; border-left: 6px solid var(--gold); padding-left: 10px; }
+    .sec-note { margin: 0 0 10px; font-size: 14px; color: #555; white-space: pre-wrap; }
+    .items { list-style: none; margin: 0; padding: 0; }
+    .item { padding: 10px 0; border-top: 1px solid var(--line); }
+    .item:first-child { border-top: 0; }
+    .row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+    .row input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; accent-color: var(--ok); cursor: pointer; }
+    .row .text { font-size: 16px; font-weight: 700; }
+    .item.done .row .text { color: #7a7480; text-decoration: line-through; text-decoration-color: #b9b2a3; }
+    .note { margin: 4px 0 0 32px; font-size: 13.5px; color: #555; white-space: pre-wrap; }
+    .status { margin: 6px 0 0 32px; padding: 6px 10px; border-radius: 8px; background: #f5f2ea; font-size: 14px; white-space: pre-wrap; }
+    .status.ok { background: #e8f5ec; color: var(--ok); }
+    .status.warn { background: #fdecef; color: var(--warn); }
+    .sub { list-style: none; margin: 8px 0 0 32px; padding: 0; }
+    .sub .item { padding: 8px 0; border-top: 1px dashed var(--line); }
+    .sub .row .text { font-size: 15px; }
+    .skipped { margin: 8px 0 0 32px; font-size: 13px; color: #8a8295; }
+    .reset { margin: 8px 0 0 32px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; }
+    .reset.ok { border-color: #b7dcc2; }
+    .reset.warn { border-color: #f0b3bf; }
+    .reset p { margin: 0 0 6px; font-size: 14px; white-space: pre-wrap; }
+    .reset .state { font-size: 16px; font-weight: 700; }
+    .reset.ok .state { color: var(--ok); }
+    .reset.warn .state { color: var(--warn); }
+    .reset .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .map { margin: 8px 0 0 32px; max-width: 520px; }
+    .room {
+      position: relative;
+      width: 100%;
+      border: 3px solid #8b7a63;
+      border-radius: 6px;
+      background: #f2e6cf;
+      overflow: hidden;
+    }
+    .room .it {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(0, 0, 0, .18);
+      flex-direction: column;
+      border-radius: 4px;
+      font-size: clamp(9px, 2.4vw, 12px);
+      line-height: 1.15;
+      text-align: center;
+      color: #3c3530;
+      overflow: hidden;
+    }
+    .room .it.flat { flex-direction: row; white-space: nowrap; }   /* 縦が1マスの家具（ドア）は、絵文字と名前を横に並べる */
+    .room .it.bottom { justify-content: flex-end; padding-bottom: 3px; }   /* room.js の label: "bottom"（出窓） */
+    .room .wall { background: repeating-linear-gradient(45deg, #cfc8bc 0 6px, #bfb7aa 6px 12px); border: 0; border-radius: 0; }
+    .room .mark {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid #e0283c;
+      border-radius: 50%;
+      background: rgba(255, 243, 184, .9);
+      font-size: 16px;
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, .8);
+    }
+    .room .mark-label {
+      position: absolute;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0283c;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .map-cap { margin: 4px 0 0; font-size: 12.5px; color: #555; }
+    .error { padding: 16px; background: #fff0f0; color: var(--warn); border-radius: 12px; }
+    @page { size: A4 portrait; margin: 12mm; }
+    @media print {
+      body { padding: 0; background: none; }
+      .box { padding: 0 0 8px; border-radius: 0; }
+      .tools, .guide-screen, .reset .btns { display: none !important; }
+      .item { break-inside: avoid; page-break-inside: avoid; }
+      .room, .room .it, .room .wall, .room .mark, .room .mark-label { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="box guide">
+      <h1>📋 前日の準備一覧</h1>
+      <p class="ver" id="ver"></p>
+      <ul class="guide-screen">
+        <li>遊ぶ日の前の日と、当日の朝に、家の人が確かめることの一覧です。息子さんには見せないでください。</li>
+        <li>行の □ を押すと、チェックが付きます。チェックは、この端末のブラウザだけに記録します。</li>
+        <li>一覧の文は <code>data.js</code> の <code>PREP</code>、カードの置き場所は <code>CARDS</code> で変えられます。</li>
+      </ul>
+      <div class="tools">
+        <button type="button" class="primary" id="print">印刷する</button>
+        <button type="button" id="clear-checks">チェックを全部外す</button>
+        <a class="linkbtn" href="cards.html">🖨 カードの印刷へ</a>
+        <span class="count" id="count"></span>
+      </div>
+    </div>
+    <div id="sections"></div>
+  </div>
+
+  <script>
+    window.__loadErrors = [];
+    window.addEventListener("error", function (e) {
+      window.__loadErrors.push({ file: e.filename, line: e.lineno, message: e.message });
+    });
+  </script>
+  <script src="data.js"></script>
+  <script src="room.js"></script>
+  <script>
+    (() => {
+      const get = (fn) => { try { return fn(); } catch (e) { return undefined; } };
+      const S = get(() => SETTINGS) || {};
+      const prep = get(() => PREP);
+      const cards = get(() => CARDS) || [];
+      const room = get(() => ROOM);
+      const scenes = get(() => SCENES) || {};
+      const root = document.getElementById("sections");
+
+      const make = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      };
+
+      document.getElementById("ver").textContent =
+        `イーブイと8つの夢　${S.footer || ""}`.trim();
+
+      if (!Array.isArray(prep)) {
+        root.append(make("div", "error", "data.js の PREP を読み込めませんでした。data.js に書きまちがいがないか確認してください。"));
+        return;
+      }
+
+      // ---- ゲームと同じ記録の名前（engine.js・sound.js と同じ） ----
+      const SAVE_KEY = S.saveKey || "eevee-xmas-save";
+      const KEYS = {
+        save: SAVE_KEY,                 // 進み具合（つづきから）
+        bonus: SAVE_KEY + "-bonus",     // クリア後の記録（おたのしみ）
+        local: SAVE_KEY + "-local",     // このPCだけの設定（呼び名・プレゼント）
+        sound: SAVE_KEY + "-sound",     // 音の ON/OFF
+        checks: SAVE_KEY + "-junbi",    // この一覧のチェック
+      };
+      const readJson = (key) => {
+        try {
+          const v = JSON.parse(localStorage.getItem(key));
+          return v && typeof v === "object" ? v : null;
+        } catch (e) { return null; }
+      };
+
+      // ---- プレゼントの渡し方（engine.js の presentMode と同じ決め方） ----
+      const PRESENT_LABELS = {
+        map: "隠して、家の地図に星を出す",
+        hand: "家の人が手渡す",
+        later: "当日は渡さない（あとで家の人から届く）",
+      };
+      const modeOf = (v) => (Object.prototype.hasOwnProperty.call(PRESENT_LABELS, v) ? v : null);
+      const settingsMode = () => modeOf(S.present) || (S.presentOnMap === true ? "map" : "hand");
+      const localValues = () => readJson(KEYS.local) || {};
+      const presentMode = () => modeOf(localValues().presentMode) || settingsMode();
+
+      // ---- 条件（data.js の PREP・CARDS の if / unless） ----
+      const flagOn = (name) => {
+        if (name === "presentOnMap") return presentMode() === "map";
+        if (name === "presentHand") return presentMode() === "hand";
+        if (name === "presentLater") return presentMode() === "later";
+        return S[name] === true;
+      };
+      const list = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+      const visible = (it) => {
+        if (!it || typeof it !== "object") return true;
+        if (it.if != null && !list(it.if).every(flagOn)) return false;
+        if (it.unless != null && list(it.unless).some(flagOn)) return false;
+        return true;
+      };
+
+      // ---- チェックの記録 ----
+      let checks = (readJson(KEYS.checks) || {}).checked || {};
+      const saveChecks = () => {
+        try { localStorage.setItem(KEYS.checks, JSON.stringify({ checked: checks })); } catch (e) { /* 記録できなくても使える */ }
+      };
+      const boxes = [];
+      const updateCount = () => {
+        const done = boxes.filter((b) => b.checked).length;
+        document.getElementById("count").textContent = `チェック済み ${done} / ${boxes.length}`;
+      };
+
+      // チェックを付ける1行
+      function checkRow(key, text) {
+        const li = make("li", "item");
+        const label = make("label", "row");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = checks[key] === true;
+        li.classList.toggle("done", box.checked);
+        box.addEventListener("change", () => {
+          if (box.checked) checks[key] = true;
+          else delete checks[key];
+          saveChecks();
+          li.classList.toggle("done", box.checked);
+          updateCount();
+        });
+        boxes.push(box);
+        label.append(box, make("span", "text", text));
+        li.append(label);
+        return li;
+      }
+
+      // ---- 行の下に出す、この端末の設定 ----
+      function statusNode(kind) {
+        if (kind === "present") {
+          const chosen = modeOf(localValues().presentMode);
+          const mode = presentMode();
+          let text = `この端末の渡し方：「${PRESENT_LABELS[mode]}」`;
+          text += chosen ? "（🛠で選んだもの）" : "（🛠ではまだ選んでいない。data.js の設定のまま）";
+          if (mode === "map") {
+            const at = String(localValues().presentAt || "").match(/^(\d+),(\d+)$/);
+            text += at ? `\n隠し場所：決めてある（家の地図のマス ${at[1]}, ${at[2]}）` : "\n隠し場所：まだ決めていない（リビングに【仮】の星が出る）";
+          }
+          text += "\n※ 遊ぶPCで、遊ぶのと同じ開き方（ファイルを直接開く）でこの一覧を開いたときの表示です。";
+          return make("div", "status" + (mode === "map" && !/^\d+,\d+$/.test(String(localValues().presentAt || "")) ? " warn" : ""), text);
+        }
+        if (kind === "sound") {
+          let v = null;
+          try { v = localStorage.getItem(KEYS.sound); } catch (e) { v = null; }
+          const on = v === "on" ? true : v === "off" ? false : S.sound !== false;
+          const why = v === "on" || v === "off" ? "（この端末で切りかえた記録）" : "（記録なし。data.js のはじめの設定）";
+          return make("div", "status " + (on ? "ok" : "warn"), `この端末の音：${on ? "ON" : "OFF"}${why}`);
+        }
+        return null;
+      }
+
+      // ---- 夢の部屋の地図（room.js）。光る場所に印をつける ----
+      function roomMap() {
+        const box = make("div", "map");
+        if (!room || !Array.isArray(room.items)) {
+          box.append(make("p", "map-cap", "（room.js を読み込めませんでした）"));
+          return box;
+        }
+        const cols = room.cols || 10;
+        const rows = room.rows || 8;
+        const pct = (v, total) => `${(v / total) * 100}%`;
+        const area = make("div", "room");
+        area.style.aspectRatio = `${cols} / ${rows}`;
+        let shine = null;
+        for (const it of room.items) {
+          if (it.shine) { shine = it; continue; }
+          const n = make("div", "it" + (it.wall ? " wall" : "") + (it.label === "bottom" ? " bottom" : "") + (it.h <= 1 ? " flat" : ""));
+          if (!it.wall) n.append(make("span", null, it.icon || ""), make("span", null, it.name || ""));
+          n.style.left = pct(it.x, cols);
+          n.style.top = pct(it.y, rows);
+          n.style.width = pct(it.w, cols);
+          n.style.height = pct(it.h, rows);
+          if (!it.wall) n.style.background = it.color || "#ddd";
+          area.append(n);
+        }
+        if (shine) {
+          const cx = shine.x + shine.w / 2;
+          const cy = shine.y + shine.h / 2;
+          const r = Math.max(shine.w, shine.h) * 0.75;
+          const mark = make("div", "mark", shine.icon || "");
+          mark.style.left = pct(cx - r, cols);
+          mark.style.top = pct(cy - r, rows);
+          mark.style.width = pct(r * 2, cols);
+          mark.style.height = pct(r * 2, rows);
+          const label = make("div", "mark-label", "◀ ここ");
+          label.style.left = pct(cx + r + 0.2, cols);
+          label.style.top = `calc(${pct(cy, rows)} - 0.8em)`;
+          area.append(mark, label);
+        }
+        box.append(area, make("p", "map-cap", "夢の部屋の地図（room.js。上から見た図）。赤い○が、リングの光が消える所＝ぬいぐるみを置く所です。"));
+        return box;
+      }
+
+      // ---- 記録（つづきから）を確かめて、消す ----
+      function resetBox() {
+        const box = make("div", "reset");
+        const how = /^https?:$/.test(location.protocol)
+          ? `公開ページ（${location.host}）を開いた形`
+          : location.protocol === "file:" ? "ファイルを直接開いた形（PCのフォルダの junbi.html）" : `${location.protocol} で開いた形`;
+        const draw = () => {
+          const save = readJson(KEYS.save);
+          const bonus = readJson(KEYS.bonus);
+          const hasSave = Boolean(save && save.scene);
+          const hasBonus = Boolean(bonus && bonus.finished === true);
+          box.replaceChildren();
+          box.className = "reset " + (hasSave || hasBonus ? "warn" : "ok");
+          box.append(make("p", null, `この端末の、${how}の記録を調べました。`));
+          if (!hasSave && !hasBonus) {
+            box.append(make("p", "state", "✓ 記録はありません。タイトル画面は「はじめから」だけになります。"));
+          } else {
+            box.append(make("p", "state", "⚠ 記録が残っています。タイトル画面に「つづきから」などが出ます。"));
+            const lines = [];
+            if (hasSave) {
+              const sc = scenes[save.scene];
+              lines.push(`・進み具合の記録：場面「${save.scene}」${sc && sc.chapter ? `（${sc.chapter}）` : ""}${save.finished ? "・最終章を終えた記録あり" : ""}`);
+            }
+            if (hasBonus) lines.push("・おたのしみの記録（最終章を終えた記録）");
+            box.append(make("p", null, lines.join("\n")));
+            const btns = make("div", "btns");
+            const ask = make("button", "danger", "この開き方の記録を消す");
+            ask.type = "button";
+            ask.addEventListener("click", () => {
+              btns.replaceChildren(
+                make("p", null, "進み具合とおたのしみの記録を消します。ゲームを別のタブで開いていたら、先にそのタブを閉じてください。"));
+              const yes = make("button", "danger", "消す");
+              yes.type = "button";
+              yes.addEventListener("click", () => {
+                try {
+                  localStorage.removeItem(KEYS.save);
+                  localStorage.removeItem(KEYS.bonus);
+                } catch (e) { /* 消せないときは、下の表示が変わらない */ }
+                draw();
+              });
+              const no = make("button", null, "やめる");
+              no.type = "button";
+              no.addEventListener("click", draw);
+              btns.append(yes, no);
+            });
+            btns.append(ask);
+            box.append(btns);
+          }
+          box.append(make("p", null, "呼び名・プレゼントの設定・音の ON/OFF は消しません。\n記録は開き方ごとに別です。PCのフォルダの index.html で遊ぶなら、同じフォルダのこの一覧を開いて確かめます（Chrome・Edge で確かめた形）。ちがう表示になるときは、下の ?debug の手順で消してください。"));
+        };
+        draw();
+        // ほかのタブでゲームを遊んだり、記録を消したりしたら、表示を新しくする
+        window.addEventListener("storage", draw);
+        window.addEventListener("focus", draw);
+        return box;
+      }
+
+      // ---- カードの置き場所（CARDS） ----
+      function cardRows() {
+        const sub = make("ul", "sub");
+        const skipped = [];
+        cards.forEach((c, i) => {
+          const name = c.name || `カード${i + 1}`;
+          if (!visible(c)) { skipped.push(name); return; }
+          const li = checkRow(`card|${name}|${c.place || ""}`, `カード${i + 1}：${name}`);
+          if (c.place) li.append(make("div", "note", c.place));
+          sub.append(li);
+        });
+        const out = [sub];
+        if (skipped.length) out.push(make("p", "skipped", `今日の設定では置かないカード：${skipped.join("・")}`));
+        return out;
+      }
+
+      // ---- 一覧を組み立てる ----
+      for (const sec of prep) {
+        if (!sec || typeof sec !== "object") continue;
+        const box = make("section", "box");
+        box.append(make("h2", null, sec.title || ""));
+        if (sec.note) box.append(make("p", "sec-note", sec.note));
+        const ul = make("ul", "items");
+        for (const it of list(sec.items)) {
+          if (!it || typeof it !== "object" || !visible(it)) continue;
+          const li = checkRow(`${sec.title || ""}|${it.text || ""}`, it.text || "");
+          if (it.note) li.append(make("div", "note", it.note));
+          if (it.status) { const st = statusNode(it.status); if (st) li.append(st); }
+          if (it.room) li.append(roomMap());
+          if (it.cards) li.append(...cardRows());
+          if (it.reset) li.append(resetBox());
+          ul.append(li);
+        }
+        box.append(ul);
+        root.append(box);
+      }
+      updateCount();
+
+      document.getElementById("print").addEventListener("click", () => window.print());
+      const clearBtn = document.getElementById("clear-checks");
+      clearBtn.addEventListener("click", () => {
+        checks = {};
+        saveChecks();
+        for (const b of boxes) {
+          b.checked = false;
+          b.closest(".item").classList.remove("done");
+        }
+        updateCount();
+      });
+
+      if (window.__loadErrors.length) {
+        const e = window.__loadErrors[0];
+        root.prepend(make("div", "error", `読み込みエラー：${e.file || ""} ${e.line || ""}行目　${e.message || ""}`));
+      }
+    })();
+  </script>
+</body>
+</html>
