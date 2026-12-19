@@ -133,8 +133,11 @@
   //   { if: "indoor" } はその条件のときだけ、{ unless: "indoor" } はそうでないときだけ出す
   //   条件の名前は、set で記録したもの（state.flags）か、SETTINGS の true / false
   //   pcDirect は、PCで index.html を直接開いたとき（4-6 の終わりの画面の「友情出演」）
+  //   presentOnMap・presentLater は、プレゼントの渡し方（下の presentMode）。4-5 と 4-6 の文を切りかえる
   function flagOn(name) {
     if (name === "pcDirect") return PC_DIRECT;
+    if (name === "presentOnMap") return presentMode() === "map";
+    if (name === "presentLater") return presentMode() === "later";
     return state.flags.includes(name) || S[name] === true;
   }
   function visible(item) {
@@ -443,6 +446,18 @@
   function presentAt() {
     const m = String(localValues.presentAt || "").match(/^(\d+),(\d+)$/);
     return m ? { x: Number(m[1]), y: Number(m[2]) } : null;
+  }
+  // プレゼントの渡し方（4-5・4-6）
+  //   "map"：隠して、家の地図に星を出す / "hand"：家の人が手渡す / "later"：当日は渡さず、あとで届くと伝える
+  //   このPCで 🛠 →「遊ぶ前の準備：プレゼントの渡し方」で選んだものを使う（data.js を直さずに、当日の朝でも切りかえられる）。
+  //   選んでいないときは、data.js の SETTINGS.present。それもないときは、前の書き方（presentOnMap が true なら "map"、ほかは "hand"）
+  const PRESENT_MODES = ["map", "hand", "later"];
+  const presentModeOf = (v) => (PRESENT_MODES.includes(v) ? v : null);
+  function settingsPresentMode() {
+    return presentModeOf(S.present) || (S.presentOnMap === true ? "map" : "hand");
+  }
+  function presentMode() {
+    return presentModeOf(localValues.presentMode) || settingsPresentMode();
   }
   // 音の ON/OFF（この端末のブラウザに記録する。記録（セーブ）を消しても残る）
   //   記録がないときは、data.js の SETTINGS.sound（はじめの設定）。曲（BGM）の一覧は SETTINGS.bgm
@@ -4657,8 +4672,11 @@
       const d = LOCAL[key] && LOCAL[key].default;
       if (d && String(d).startsWith("~") && !unhide(d)) errors.push(`SETTINGS の local の ${key}：default の「表示用に隠す」文字が読めません（🛠 →「表示用に隠す」で作り直してください）。`);
     }
-    if (S.presentOnMap === true && HS && !presentAt()) {
-      warnings.push("SETTINGS の presentOnMap が true ですが、このPCで、プレゼントの場所が決まっていません（🛠 →「遊ぶ前の準備」）。今は、リビングのまんなかに【仮】の星を出します。");
+    if (S.present != null && !presentModeOf(S.present)) {
+      errors.push(`SETTINGS の present：「${S.present}」は使えません。"map"（隠して地図に星）・"hand"（家の人が手渡す）・"later"（当日は渡さない）のどれかにしてください。`);
+    }
+    if (presentMode() === "map" && HS && !presentAt()) {
+      warnings.push("プレゼントの渡し方が「隠して、地図に星を出す」ですが、このPCで、プレゼントの場所が決まっていません（🛠 →「遊ぶ前の準備」）。今は、リビングのまんなかに【仮】の星を出します。");
     }
     for (const [id, sc] of Object.entries(SCN)) {
       const at = `場面「${id}」`;
@@ -5491,6 +5509,43 @@
       el("p", { class: "debug-note", text: "空らんのときは、うすい字の呼び名（data.js の SETTINGS の local の default）で表示します。ちがう呼び名にしたいときだけ入れてください。このPCのブラウザだけに記録し、「記録（セーブ）を消す」でも消えません。" }));
   }
 
+  // プレゼントの渡し方（4-5・4-6）。このPCのブラウザだけに記録する（「記録（セーブ）を消す」でも消えない）
+  //   当日まで、プレゼントを用意できるか分からないときのため。data.js を直さず、ダウンロードし直さずに切りかえられる
+  function presentModeTool() {
+    const labels = {
+      map: "隠して、家の地図に星を出す（場所は下の地図で決める）",
+      hand: "家の人が手渡す（「メリークリスマス」が合図）",
+      later: "当日は渡さない（「あとで家の人から届く」と伝える）",
+    };
+    const note = el("p", { class: "debug-note" });
+    const radios = [];
+    const draw = () => {
+      const chosen = presentModeOf(localValues.presentMode);
+      for (const r of radios) r.checked = r.value === (chosen || "");
+      note.textContent = chosen
+        ? `このPCでは「${labels[chosen]}」で進みます。`
+        : `このPCでは、まだ選んでいません。data.js の設定どおり「${labels[settingsPresentMode()]}」で進みます。`;
+    };
+    const row = (value, text) => {
+      const r = el("input", { type: "radio", name: "debug-present-mode", value });
+      r.addEventListener("change", () => {
+        if (value) localValues.presentMode = value;
+        else delete localValues.presentMode;
+        localStore.save(localValues);
+        draw();
+      });
+      radios.push(r);
+      return el("label", { class: "debug-local" }, r, el("span", { text }));
+    };
+    const box = el("div", { class: "debug-kw debug-present" },
+      PRESENT_MODES.map((v) => row(v, labels[v])),
+      row("", "選ばない（data.js の SETTINGS の present のとおり）"),
+      note,
+      el("p", { class: "debug-note", text: "4-5 のイーブイたちの文と選択肢、4-6 の1行目が切りかわります。息子さんが遊ぶのと同じPC・同じ開き方で選んでください（公開ページには書かれません）。" }));
+    draw();
+    return box;
+  }
+
   // プレゼントの場所（4-5 で、家全体の地図に星を出す場所）。地図をクリックして決める。このPCのブラウザだけに記録する
   function presentTool() {
     if (!HS) return el("p", { class: "debug-note", text: "（house.js を読み込めませんでした）" });
@@ -5516,7 +5571,7 @@
     return el("div", { class: "debug-kw debug-present" },
       box, note,
       el("button", { type: "button", text: "場所を消す", onclick: () => { delete localValues.presentAt; localStore.save(localValues); draw(); } }),
-      el("p", { class: "debug-note", text: "4-5 で星を出すのは、data.js の SETTINGS の presentOnMap が true のときだけです。このPCのブラウザだけに記録します（公開ページには書かれません）。遊ぶPC・遊ぶ開き方（直接開く／公開URL）で決めてください。" }));
+      el("p", { class: "debug-note", text: "4-5 で星を出すのは、上の渡し方が「隠して、家の地図に星を出す」のときだけです。このPCのブラウザだけに記録します（公開ページには書かれません）。遊ぶPC・遊ぶ開き方（直接開く／公開URL）で決めてください。" }));
   }
 
   // 氷の床の最短回数（自動で数えた回数と、data.js の best）
@@ -5673,7 +5728,9 @@
         el("button", { type: "button", text: "気配の記録を消す", onclick: () => { clearParks(); storage.save(state); toast("気配の記録を消しました"); } })),
       el("h4", { text: "遊ぶ前の準備：友達の呼び名（ちがう呼び名にするときだけ。このPCだけに記録）" }),
       localTool(),
-      el("h4", { text: "遊ぶ前の準備：プレゼントの場所（4-5。このPCだけに記録）" }),
+      el("h4", { text: "遊ぶ前の準備：プレゼントの渡し方（4-5。このPCだけに記録）" }),
+      presentModeTool(),
+      el("h4", { text: "遊ぶ前の準備：プレゼントの場所（4-5。隠すときだけ。このPCだけに記録）" }),
       presentTool(),
       el("h4", { text: "遊ぶ前の準備：PCだけのフォルダ（pc-images の名前の一覧と、4-3 の回想・4-6 の最後のイラスト）" }),
       pcFilesTool(),
