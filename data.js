@@ -106,7 +106,7 @@
 const SETTINGS = {
   title: "イーブイと8つの夢",
   subtitle: "― クリスマスの冒険 ―",
-  footer: "ver 1.1",           // タイトル画面のいちばん下に出す版の番号。直して公開し直したら、数を上げる（例：ver 1.1）
+  footer: "ver 1.2",           // タイトル画面のいちばん下に出す版の番号。直して公開し直したら、数を上げる（例：ver 1.1）
   start: "forest",           // 「はじめから」で始まる場面の名前
   defaultName: "きみ",        // 名前を入れる前の呼び名（{name} に入る）
   chatTitle: "イーブイと なかまたち", // メッセージ画面の上に出る名前（場面ごとにも変えられる）
@@ -262,8 +262,14 @@ const TADAIMA = ["ただいま", "只今", "ただ今", "唯今"];              
 //  art: PCだけで使うイラストの画像の名前（SETTINGS の pcArt のフォルダの中。.png などは書かない）
 //       例：art: "eevee" → pc-images/eevee.png（.webp .jpg でもよい）。art がないキャラクターは絵文字だけ
 //  ※ 公開ページ（iPhone）では公式の画像を使わず、絵文字と色で表しています。
+//  pic: 公開ページでもPCでも使う絵（リポジトリの img フォルダの画像。場所と名前を .png まで書く）
+//       丸の中に、絵文字の代わりに出す（戦いの画面など）。読みこめなかったときは絵文字に戻る
+//  walkPic: 歩けるマップの自分のコマに使う全身の絵（丸なし。歩くたびに小さく跳ね、左右の向きで絵が反転する）
+//       書かなければ、pic（または絵文字）を丸の中に出す
+//  ※ 主人公の絵（ねこもち）は、息子さんが自分で描いたキャラクター。公開してよいと確かめてある（12/19）
 const CHARACTERS = {
-  hero:     { name: "主人公",     emoji: "🧒", color: "#7aa7ff" },  // 画面では、入力した名前で表示
+  hero:     { name: "主人公",     emoji: "🧒", color: "#7aa7ff",   // 画面では、入力した名前で表示
+              pic: "img/nekomochi-face.png", walkPic: "img/nekomochi-body.png" },
   eevee:    { name: "イーブイ",   emoji: "🦊", color: "#d8b07a", art: "eevee" },
   glaceon:  { name: "グレイシア", emoji: "❄️", color: "#8fd8ec", word: "スノークリスタル", art: "glaceon" },
   sylveon:  { name: "ニンフィア", emoji: "🎀", color: "#f6b3cf", word: "リボン", art: "sylveon" },
