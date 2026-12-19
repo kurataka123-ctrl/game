@@ -511,8 +511,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 }
 .choice::before { content: "▶ "; color: #d39a3a; }
 .choice:hover { background: #fff3d6; }
-.choice:nth-child(2) { animation-delay: .05s; }
-.choice:nth-child(3) { animation-delay: .1s; }
+.choice:nth-child(2 of .choice) { animation-delay: .05s; }
+.choice:nth-child(3 of .choice) { animation-delay: .1s; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .input-panel {
@@ -1520,6 +1520,41 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .grid-sprite.step > .art { animation: walk-hop var(--t, 120ms) ease-out; }
 @keyframes walk-hop { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10%; } }
 .grid-board.cleared .grid-face.grid-sprite { box-shadow: none; filter: drop-shadow(0 0 6px #fff3b0) drop-shadow(0 0 10px rgba(255, 230, 120, .9)); }
+/*  会話の場面の選択肢・入力欄の上に出す、主人公の顔と名前の札（答える番の目印） */
+.hero-tag {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: rise .25s ease-out both;
+}
+.hero-tag-face {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  line-height: 1;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .6), transparent 55%), var(--c, #7aa7ff);
+  border: 3px solid #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .3);
+}
+.hero-tag-name {
+  padding: 2px 14px;
+  border-radius: 999px;
+  border: 3px solid var(--c, #999);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25);
+}
+.stage.house-mode .choices .hero-tag { flex-basis: 100%; }
+.input-panel .hero-tag { margin: -4px 0 -2px; }
+.input-panel .hero-tag-face { box-shadow: none; }
+.input-panel .hero-tag-name { box-shadow: none; }
 
 /* ---------------- 最後の謎の枠（data.js の PUZZLE） ---------------- */
 /* 入力欄の高さ（--layer-h）の分だけ、上によせて表示する */

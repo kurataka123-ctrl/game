@@ -668,6 +668,16 @@
     if (NV.house) NV.house.fit(true);
   }
 
+  // 選択肢と入力欄（会話の場面で、主人公が答えるところ）の上に出す、主人公の顔と名前の札
+  //   主人公に絵（data.js の pic）があるときだけ出す。主人公は会話の場面で姿を出さないため、答える番の目印にする
+  function heroTag() {
+    const c = CHARS.hero;
+    if (!c || !c.pic) return null;
+    return el("div", { class: "hero-tag", style: `--c:${c.color || "#999"}`, "aria-hidden": "true" },
+      withPic(el("span", { class: "hero-tag-face", text: c.emoji || "" }), c.pic),
+      el("span", { class: "hero-tag-name", text: fill("{name}") }));
+  }
+
   function charNode(id, i) {
     const c = CHARS[id];
     return el("div", { class: "char", "data-id": id, style: `--c:${c.color || "#999"};--i:${i}` },
@@ -1085,6 +1095,7 @@
     choices(list, onPick) {
       novel.mark.hidden = true;
       const box = el("div", { class: "choices" },
+        heroTag(),
         list.map((c) => el("button", {
           class: "choice", type: "button", text: fill(c.text),
           onclick: (e) => { e.stopPropagation(); setLayer(null); logAdd({ picked: fill(c.text) }); onPick(c); },
@@ -1111,6 +1122,7 @@
         },
         onclick: (e) => e.stopPropagation(),
       },
+        heroTag(),
         el("div", { class: "input-prompt", text: fill(spec.prompt || T("inputPrompt")) }),
         field,
         el("div", { class: "input-buttons" },
