@@ -608,6 +608,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; }
 .room-item.wide .room-label { white-space: nowrap; }
 .room-item.tall .room-label { width: 1.05em; line-height: 1.15; }  /* 1文字ずつ縦にならべる */
 .room-item.tiny { gap: 0; }
+/* 絵文字と名前を下に寄せる（room.js の label: "bottom"。出窓の上のほうに光る場所を重ねるため。12/19） */
+.room-item.label-bottom { justify-content: flex-end; padding-bottom: 8px; }
 .room-item.tiny .room-icon { font-size: clamp(12px, 2.4cqw, 22px); }
 .room-item.tiny .room-label { font-size: .85em; }
 .room-item.shine {

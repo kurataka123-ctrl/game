@@ -2163,7 +2163,8 @@
           : it.w <= 1 && it.h >= 2 ? " tall" : "";
       const btn = el("button", {
         type: "button",
-        class: "room-item" + shape + (it.shine ? " shine" : ""),
+        // label: "bottom" は、絵文字と名前を下に寄せる（出窓のように、上に光る場所を重ねる家具。12/19）
+        class: "room-item" + shape + (it.shine ? " shine" : "") + (it.label === "bottom" ? " label-bottom" : ""),
         style: `left:${pct(it.x, cols)};top:${pct(it.y, rows)};width:${pct(it.w, cols)};height:${pct(it.h, rows)};--c:${it.color || "#ddd"}`,
         disabled: !onPick,
         "aria-label": dark ? (it.shine ? "リングの光" : "暗くて見えないもの") : it.name,
@@ -5716,6 +5717,9 @@
     });
     const panel = el("div", { class: "debug-panel", hidden: true },
       el("h3", { text: "🛠 テスト用メニュー（本番では表示されません）" }),
+      // 前日の準備一覧（junbi.html。家の人用のチェックリスト。中身は data.js の PREP）
+      el("div", { class: "debug-row" },
+        el("a", { href: "junbi.html", target: "_blank", rel: "noopener", text: "📋 前日の準備一覧をひらく（ブラッキーの位置・カードの置き場所・記録の消し方）" })),
       el("div", { class: "debug-row" },
         select,
         el("button", { type: "button", text: "この場面へ", onclick: () => { panel.hidden = true; runScene(select.value, true); } })),
