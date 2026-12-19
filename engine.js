@@ -296,8 +296,24 @@
       img.src = `${ART_DIR}/${name}.${types[0]}`;
     });
   }
+  // どこでも使う絵（data.js の CHARACTERS の pic・walkPic。リポジトリの img フォルダ）
+  //   公開したページでもPCでも、絵文字の代わりに出す。extra：絵を出しているあいだだけ付けるクラス
+  //   読みこめなかったとき（img フォルダがないなど）は、元の絵文字に戻す
+  function withPic(node, src, extra) {
+    const text = node.textContent;
+    const cls = ["has-pic", ...String(extra || "").split(/\s+/).filter(Boolean)];
+    const img = el("img", { class: "art", src: encodeURI(String(src)), alt: "", draggable: "false" });
+    img.addEventListener("error", () => {
+      node.classList.remove(...cls);
+      node.textContent = text;
+    }, { once: true });
+    node.replaceChildren(img);
+    node.classList.add(...cls);
+    return node;
+  }
   function withArt(node, id) {
     const c = CHARS[id];
+    if (c && c.pic && !c.voice) return withPic(node, c.pic);
     if (!ART_DIR || !c || !c.art || c.voice || currentView === "chat") return node;
     findArt(id).then((src) => {
       if (!src) return;
@@ -650,6 +666,16 @@
     // 最後の謎の枠・家の地図が、入力欄に隠れないように、入力欄の高さを伝える
     novel.stage.style.setProperty("--layer-h", node ? `${novel.layer.offsetHeight}px` : "0px");
     if (NV.house) NV.house.fit(true);
+  }
+
+  // 選択肢と入力欄（会話の場面で、主人公が答えるところ）の上に出す、主人公の顔と名前の札
+  //   主人公に絵（data.js の pic）があるときだけ出す。主人公は会話の場面で姿を出さないため、答える番の目印にする
+  function heroTag() {
+    const c = CHARS.hero;
+    if (!c || !c.pic) return null;
+    return el("div", { class: "hero-tag", style: `--c:${c.color || "#999"}`, "aria-hidden": "true" },
+      withPic(el("span", { class: "hero-tag-face", text: c.emoji || "" }), c.pic),
+      el("span", { class: "hero-tag-name", text: fill("{name}") }));
   }
 
   function charNode(id, i) {
@@ -1069,6 +1095,7 @@
     choices(list, onPick) {
       novel.mark.hidden = true;
       const box = el("div", { class: "choices" },
+        heroTag(),
         list.map((c) => el("button", {
           class: "choice", type: "button", text: fill(c.text),
           onclick: (e) => { e.stopPropagation(); setLayer(null); logAdd({ picked: fill(c.text) }); onPick(c); },
@@ -1095,6 +1122,7 @@
         },
         onclick: (e) => e.stopPropagation(),
       },
+        heroTag(),
         el("div", { class: "input-prompt", text: fill(spec.prompt || T("inputPrompt")) }),
         field,
         el("div", { class: "input-buttons" },
@@ -2046,9 +2074,11 @@
     const npcs = el("div", { class: "grid-npcs" });
     const front = el("div", { class: "grid-front", hidden: true });
     // 自分のコマ（data.js の場面の player。書かなければイーブイ）と、ついてくる仲間（follow）
+    //   全身の絵（data.js の walkPic）があるキャラクターは、丸なしの全身の絵で歩く（主人公のねこもち）
     const faceOf = (id) => {
       const c = CHARS[id] || {};
-      return withArt(el("span", { class: "grid-face", style: `--c:${c.color || "#ccc"}`, text: c.emoji || "●" }), id);
+      const node = el("span", { class: "grid-face", style: `--c:${c.color || "#ccc"}`, text: c.emoji || "●" });
+      return c.walkPic && !c.voice ? withPic(node, c.walkPic, "grid-sprite") : withArt(node, id);
     };
     const face = faceOf(spec.who && CHARS[spec.who] ? spec.who : "eevee");
     const player = el("div", { class: "grid-player", "aria-hidden": "true" }, face);
@@ -2077,6 +2107,13 @@
       player.style.setProperty("--t", `${ms || 0}ms`);
       at(player, x, y);
       if (dir) player.dataset.dir = dir;
+      // 全身の絵で歩くコマ：左右に歩いたら絵の向きを合わせ、1マス進むたびに小さく跳ねる
+      if (dir === "left" || dir === "right") player.dataset.face = dir;
+      if (ms > 0 && face.classList.contains("grid-sprite")) {
+        face.classList.remove("step");
+        void face.offsetWidth;
+        face.classList.add("step");
+      }
       camera(y, ms);
     };
     const placeFollower = (x, y, ms) => {
