@@ -106,7 +106,7 @@
 const SETTINGS = {
   title: "イーブイと8つの夢",
   subtitle: "― クリスマスの冒険 ―",
-  footer: "ver 1.3",           // タイトル画面のいちばん下に出す版の番号。直して公開し直したら、数を上げる（例：ver 1.1）
+  footer: "ver 1.4",           // タイトル画面のいちばん下に出す版の番号。直して公開し直したら、数を上げる（例：ver 1.1）
   start: "forest",           // 「はじめから」で始まる場面の名前
   defaultName: "きみ",        // 名前を入れる前の呼び名（{name} に入る）
   chatTitle: "イーブイと なかまたち", // メッセージ画面の上に出る名前（場面ごとにも変えられる）
@@ -1919,7 +1919,8 @@ const SCENES = {
   //    presentOnMap（"map"）  ：家全体の地図を出して、プレゼントの場所に星を出す（作る順番5）
   //                            星の場所は、遊ぶPCで決めておく（?debug →🛠→「遊ぶ前の準備：プレゼントの場所」）
   //                            プレゼントはグレイシアのぬいぐるみ（12/21 たかさん）。グレイシアが、ないしょで
-  //                            ひと足先に家へ行った、という文にする（ブラッキーの「ぬいぐるみの体」は 2-4）
+  //                            ひと足先に家へ行った、という文にする。探す前は「ぬいぐるみ」と言わない
+  //                            （見つけたあと、4-6 でグレイシアが「ぬいぐるみのわたしを置いておいた」と明かす）
   //    どちらでもない（"hand"）：家の人が手渡す（「メリークリスマス」が合図）
   //    presentLater（"later"）：当日は渡さない。夢の世界から届くのに時間がかかる、あとで家の人から届く、と伝える
   final_present: {
@@ -1933,7 +1934,6 @@ const SCENES = {
       { if: "presentOnMap", text: "エーフィ：グレイシア、{name}に話があるんでしょう？" },
       { if: "presentOnMap", text: "グレイシア：……氷の床を渡ってきたあなたのこと、もう少しそばで見ていたくなったの。", sound: "ice" },
       { if: "presentOnMap", text: "グレイシア：だから、みんなにはないしょで、ひと足先に{name}の家へ行っておいたわ。" },
-      { if: "presentOnMap", text: "ブラッキー：向こうでは、ぼくと同じで、ぬいぐるみの体になっているはずだ。" },
       { if: "presentOnMap", house: { show: "all", home: "all", marks: true, fog: true } },
       { if: "presentOnMap", text: "エーフィ：家の地図を見て。グレイシアのいる場所に、わたしの力で印をつけておいたわ。" },
       { if: "presentOnMap", house: { star: true }, sound: "star" },   // 星の音（星の場所に関係なく、同じ音）
@@ -1967,6 +1967,9 @@ const SCENES = {
     show: ["eevee", "glaceon", "sylveon", "espeon", "umbreon", "vaporeon", "flareon", "jolteon", "leafeon"],
     lines: [
       { if: "presentOnMap", text: "イーブイ：グレイシアに会えた？　よかった……！" },
+      { if: "presentOnMap", text: "グレイシア：……ふふ。それは、ぬいぐるみのわたしよ。", sound: "ice" },
+      { if: "presentOnMap", text: "グレイシア：いつでも{name}のところへ遊びに行けるように、置いておいたの。" },
+      { if: "presentOnMap", text: "グレイシア：会いたくなったら、そのわたしに話しかけてね。" },
       { unless: ["presentOnMap", "presentLater"], text: "イーブイ：受け取ってくれた？　よかった……！" },
       { if: "presentLater", text: "イーブイ：届く日を、ぼくたちも楽しみにしてる！" },
       "イーブイ：またいつでも、夢の部屋で会おうね。{name}、メリークリスマス！",
