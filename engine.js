@@ -1556,8 +1556,6 @@
       onSwipe(view.board, (d) => move(d, false));
       GRID.key = (e) => {
         const dir = KEY_DIRS[e.key];
-        // 人物と話している間（会話の文・選択肢）の ↑キーは、歩くのに使わない（バックログを開く）
-        if (dir && e.key === "ArrowUp" && NV.mode !== "walk") return false;
         if (dir) {
           move(dir, e.repeat);
           return true;
@@ -3963,7 +3961,7 @@
   }
 
   // ---- バックログ（PC。設計書 第11節）：今の場面で出た文の一覧 ----
-  //   会話の枠の「ログ」ボタンか、↑キーで開く。Esc・「とじる」・外側のクリックで閉じると、もとの場面にもどる
+  //   会話の枠の「ログ」ボタンか、Lキーで開く（↑キーは、上へ歩く操作と重なるのでやめた。12/27）。Esc・「とじる」・外側のクリックで閉じると、もとの場面にもどる
   //   開けないとき：物語の画面（PC）でないとき・ほかの画面を重ねているとき・はじめの演出のあいだ・
   //   文を出さずに待っているあいだ（4-3 の余韻・絵の暗転など）・4-6 の文のあとの演出（雪と最後のイラスト）
   //   入力欄や選択肢が出ていても開ける。開いているあいだ、入力欄からは外す（Enter で答えが送られないように）。
@@ -5831,8 +5829,9 @@
       e.preventDefault();
       return;
     }
-    // バックログ（PC）：↑キーで開く（入力欄に文字を入れているとき〔漢字の変換など〕は、開かない。ボタンでは開ける）
-    if (e.key === "ArrowUp" && currentView === "novel" && !["input", "textarea", "select"].includes(tag) && !e.isComposing) {
+    // バックログ（PC）：Lキーで開く（入力欄に文字を入れているときは、開かない。ボタンでは開ける）
+    //   日本語入力が ON だと e.key が "l" にならないことがあるので、e.code でも見る。Ctrl+L などブラウザの操作には使わない
+    if ((e.code === "KeyL" || e.key === "l" || e.key === "L") && !e.ctrlKey && !e.metaKey && !e.altKey && currentView === "novel" && !["input", "textarea", "select"].includes(tag) && !e.isComposing) {
       e.preventDefault();
       if (!e.repeat) openLog();
       return;
