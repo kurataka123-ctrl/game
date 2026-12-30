@@ -2908,7 +2908,7 @@ const UI = {
   artSetup: "🖼 画像を設定する",   // iPhoneのタイトル画面。このiPhoneに保存したイラストを選ぶ（9匹そろうまで出す）
   artSetupMore: "🖼 画像を設定する（あと{n}匹）",
   artSetupTitle: "画像を設定する",
-  artSetupNote: "iPhoneの「ファイル」にある画像を選びます。設定しなくても、今までの絵文字で遊べます。",
+  artSetupNote: "「ファイルを選択」を押し、iPhoneの「ファイル」アプリに保存した画像を選びます。設定しなくても、今までの絵文字で遊べます。",
   bonusTitle: "🎁 おたのしみ",
   bonusNote: "クリアした記念に、もう一度遊べるよ。",
   bonusReplay: "🔁 なかまの場面へ",
