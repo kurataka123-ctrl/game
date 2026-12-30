@@ -315,6 +315,8 @@
   //   PCで直接開いたとき（file://）は使わない（今までどおり pc-images を使う）。メッセージ画面の顔の丸にも出す
   const SAVED_ART = location.protocol !== "file:" && typeof Art !== "undefined";
   const savedArt = SAVED_ART ? Art.load() : null;   // 保存した画像を読み終わるまで待つ
+  let artReady = false;                             // 読み終わったか
+  if (savedArt) savedArt.then(() => { artReady = true; });
   function withArt(node, id) {
     const c = CHARS[id];
     if (c && c.pic && !c.voice) return withPic(node, c.pic);
@@ -747,6 +749,8 @@
   //   絵が変わる行（出す・別の絵にする・消す）では、暗転（場面の imageFade）をはさんでから、文を出す。
   //   画像が見つからない行は、絵を出さずに、今までどおり（glow の形）で進む
   const picFound = {};   // 画像の場所（data.js の image）→ 探した結果の Promise
+  // 行の絵・最後のイラストを出せる開き方か：PCで直接開いたとき（pc-images）か、公開したページで端末に保存した絵（art.js）
+  const HAS_PICS = Boolean(ART_DIR) || SAVED_ART;
   const picDone = {};    // 探し終えた結果（見つかれば画像の場所、なければ ""）
   // 画像の名前は、data.js の書き方 → 濁点（゛）を分けた形（NFD）→ 濁点をつなげた形（NFC）の順にためす
   //   Mac で保存した名前は、「グ」が「ク＋゛」のように分かれた形になることがある（Windows へ移しても、そのまま残る）
@@ -754,6 +758,7 @@
   // カタカナの名前も読めるように、フォルダ名・ファイル名を1つずつ URL の形にする
   const picUrl = (path) => `${ART_DIR}/${String(path).split("/").map(encodeURIComponent).join("/")}`;
   function findPicture(path) {
+    if (SAVED_ART) return savedArt.then(() => Art.scene(path));   // あとから入れ直せるので、結果は覚えない
     if (!picFound[path]) {
       picFound[path] = new Promise((resolve) => {
         const img = new Image();
@@ -781,7 +786,8 @@
   }
   // その行で出す絵：見つかれば画像の場所、出さないときは ""、まだ探しているときは undefined
   function pictureOf(ln) {
-    if (!ln.image || !ART_DIR || currentView !== "novel") return "";
+    if (!ln.image || !HAS_PICS || currentView !== "novel") return "";
+    if (SAVED_ART) return artReady ? Art.scene(ln.image) : undefined;
     findPicture(ln.image);
     return Object.prototype.hasOwnProperty.call(picDone, ln.image) ? picDone[ln.image] : undefined;
   }
@@ -901,7 +907,7 @@
       //   絵が見つからなかったときは、残りの時間を待ってから文を出す
       const next = NV.lines[i];
       const sc = SCN[state.scene] || {};
-      const fade = next && next.image && ART_DIR && currentView === "novel"
+      const fade = next && next.image && HAS_PICS && currentView === "novel"
         ? Math.min(wait, Number(sc.imageFade) >= 0 ? Number(sc.imageFade) : 1000) : 0;
       const go = () => {
         if (!alive()) return;
@@ -1185,7 +1191,7 @@
       const snowMs = Number(f.snow) >= 0 ? Number(f.snow) : 3000;
       const half = (Number(f.fade) >= 0 ? Number(f.fade) : 1000) / 2;
       const image = typeof f.image === "string" ? f.image.trim() : "";
-      const found = image && ART_DIR ? findPicture(image) : Promise.resolve("");
+      const found = image && HAS_PICS ? findPicture(image) : Promise.resolve("");
       clearTimeout(NV.autoTimer);
       clearTimeout(NV.picTimer);
       if (NV.typer) { NV.typer.cancel(); NV.typer = null; }
@@ -4174,7 +4180,7 @@
       back ? el("button", { class: "btn", type: "button", text: T("replayBack"), onclick: back }) : null,
       el("button", { class: "btn primary", type: "button", text: T("close"), onclick: closeOverlay }));
     openOverlay(panel);
-    Promise.all(items.map((g) => (ART_DIR ? findPicture(g.image) : Promise.resolve("")))).then((srcs) => {
+    Promise.all(items.map((g) => (HAS_PICS ? findPicture(g.image) : Promise.resolve("")))).then((srcs) => {
       if (!panel.isConnected) return;   // 待っているあいだに、閉じた・ほかの画面にした
       const found = items.map((g, i) => Object.assign({ src: srcs[i] }, g)).filter((g) => g.src);
       if (!found.length) {
@@ -4300,14 +4306,14 @@
       el("p", { class: "panel-note", text: T("artSetupNote") }),
       box,
       el("button", { class: "btn primary", type: "button", text: T("close"), onclick: closeOverlay })), showTitle);
-    Art.menu(box, "btn", "");
+    Art.menu(box, "btn", "", true);
     box.querySelector(".artall").click();
   }
   function artSetupSlot() {
     const slot = el("div", { hidden: true });
     if (PHONE && SAVED_ART) savedArt.then(() => {
-      const n = Art.missing().length;
-      if (n) slot.replaceWith(el("button", { class: "btn", type: "button", text: Art.count() ? T("artSetupMore", { n }) : T("artSetup"), onclick: openArtSetup }));
+      const n = Art.missing().length + Art.missingScenes().length;
+      if (n) slot.replaceWith(el("button", { class: "btn", type: "button", text: n < Art.names.length * 2 ? T("artSetupMore", { n }) : T("artSetup"), onclick: openArtSetup }));
     });
     return slot;
   }
@@ -4509,6 +4515,17 @@
   // iPhone で入れても始めない合言葉：PCの場面（mode が "chat" でない場面）へ進むもの（駅名・ただいま）
   //   2-5続きの鏡の入力欄（iPhone）で駅名を答える道は、合言葉ではないので、今までどおり
   const pcOnly = (id) => PHONE && deviceOf(id) === "pc";
+  // そのうち、「このiPhoneで続ける」も選べる場面（data.js の SETTINGS の phoneToo。最終章）
+  const phoneToo = (id) => toArray(S.phoneToo).includes(id);
+  function pcOnlyPanel(id) {
+    const also = phoneToo(id);
+    openOverlay(el("div", { class: "panel" },
+      el("p", { class: "panel-text", text: T("keywordPc") }),
+      also ? el("p", { class: "panel-note", text: T("keywordPcNote") }) : null,
+      el("div", { class: "panel-buttons" + (also ? " column" : "") },
+        el("button", { class: "btn primary", type: "button", text: T(also ? "keywordPcOk" : "ok"), onclick: closeOverlay }),
+        also ? el("button", { class: "btn", type: "button", text: T("keywordPcGo"), onclick: () => { closeOverlay(); startFrom(id); } }) : null)));
+  }
 
   // 合言葉の場面から始める（なかまノートの記録は引きつぐ）
   function startFrom(id) {
@@ -4532,8 +4549,9 @@
         const id = findKeyword(field.value);
         // iPhone で、PCの場面へ進む合言葉（駅名・ただいま）：場面は始めず、イーブイが「パソコンで」と言う
         if (id && pcOnly(id)) {
-          msg.textContent = T("keywordPc");
           field.blur();
+          if (phoneToo(id)) { pcOnlyPanel(id); return; }
+          msg.textContent = T("keywordPc");
           return;
         }
         if (id) {
@@ -4575,10 +4593,7 @@
     // iPhone で、PCの場面へ進む合言葉：場面は始めず、タイトル画面の上で、イーブイが「パソコンで」と言う
     if (pcOnly(id)) {
       showTitle();
-      openOverlay(el("div", { class: "panel" },
-        el("p", { class: "panel-text", text: T("keywordPc") }),
-        el("div", { class: "panel-buttons" },
-          el("button", { class: "btn primary", type: "button", text: T("ok"), onclick: closeOverlay }))));
+      pcOnlyPanel(id);
       return true;
     }
     const save = storage.load();
@@ -5769,7 +5784,7 @@
   function savedArtTool() {
     if (!SAVED_ART) return el("p", { class: "debug-note", text: "公開したページで使います（PCで直接開いたときは、pc-images の画像を使います）。" });
     const box = el("div", { class: "debug-art" });
-    savedArt.then(() => Art.menu(box, "", ""));
+    savedArt.then(() => Art.menu(box, "", "", true));
     Art.change(updateParty);
     return box;
   }
