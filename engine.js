@@ -256,8 +256,8 @@
   }
 
   // PCだけで使うイラスト（data.js の SETTINGS.pcArt のフォルダの画像）
-  //   PCで index.html を直接開いたとき（file://）だけ使う。公開したページ（iPhone）では読みこまない。
-  //   メッセージ画面（chat）でも使わない。探すのは、CHARACTERS に art（画像の名前）を書いたキャラクターだけ
+  //   PCで index.html を直接開いたとき（file://）だけ使う。公開したページ（iPhone）では、下の SAVED_ART を使う。
+  //   メッセージ画面（chat）では使わない。探すのは、CHARACTERS に art（画像の名前）を書いたキャラクターだけ
   //   画像が見つからなければ、絵文字のまま
   const ART_DIR = location.protocol === "file:" && S.pcArt ? encodeURI(String(S.pcArt).replace(/[\\/]+$/, "")) : "";
   const ART_TYPES = ["png", "webp", "jpg", "jpeg"];
@@ -311,9 +311,22 @@
     node.classList.add(...cls);
     return node;
   }
+  // 公開したページ（iPhone）で使うイラスト（art.js）：🛠 で選び、この端末のブラウザの中だけに保存した画像
+  //   PCで直接開いたとき（file://）は使わない（今までどおり pc-images を使う）。メッセージ画面の顔の丸にも出す
+  const SAVED_ART = location.protocol !== "file:" && typeof Art !== "undefined";
+  const savedArt = SAVED_ART ? Art.load() : null;   // 保存した画像を読み終わるまで待つ
   function withArt(node, id) {
     const c = CHARS[id];
     if (c && c.pic && !c.voice) return withPic(node, c.pic);
+    if (SAVED_ART && c && c.art && !c.voice) {
+      savedArt.then(() => {
+        const src = Art.url(c.art);
+        if (!src) return;
+        node.replaceChildren(el("img", { class: "art", src, alt: "", draggable: "false" }));
+        node.classList.add("has-art", "saved-art");
+      });
+      return node;
+    }
     if (!ART_DIR || !c || !c.art || c.voice || currentView === "chat") return node;
     findArt(id).then((src) => {
       if (!src) return;
@@ -3165,6 +3178,9 @@
     requestAnimationFrame(() => { chat.log.scrollTop = chat.log.scrollHeight; });
   }
 
+  // メッセージ画面の顔の丸：この端末に保存したイラストがあるときだけ、絵文字の代わりに出す
+  const chatFace = (node, id) => (SAVED_ART && !(CHARS[id] || {}).pic ? withArt(node, id) : node);
+
   function addMsg(ln) {
     let node;
     if (ln.kind === "chapter") {
@@ -3180,7 +3196,7 @@
       const c = CHARS[ln.who] || {};
       const cont = CV.lastWho === ln.who;
       node = el("div", { class: "msg them" + (cont ? " cont" : ""), style: `--c:${c.color || "#999"}` },
-        el("div", { class: "avatar", text: c.emoji || "？", "aria-hidden": "true" }),
+        chatFace(el("div", { class: "avatar", text: c.emoji || "？", "aria-hidden": "true" }), ln.who),
         el("div", { class: "msg-body" },
           cont ? null : el("div", { class: "who", text: charName(c) }),
           el("div", { class: "bubble", text: ln.text })));
@@ -3213,7 +3229,7 @@
   function addTyping(who) {
     const c = CHARS[who] || {};
     const node = el("div", { class: "msg them typing", style: `--c:${c.color || "#999"}`, "aria-hidden": "true" },
-      el("div", { class: "avatar", text: c.emoji || "？" }),
+      chatFace(el("div", { class: "avatar", text: c.emoji || "？" }), who),
       el("div", { class: "msg-body" }, el("div", { class: "bubble" }, el("i"), el("i"), el("i"))));
     chat.log.append(node);
     scrollChat();
@@ -5728,6 +5744,15 @@
     return box;
   }
 
+  // iPhoneに保存したイラスト（art.js）を選ぶ・消す
+  function savedArtTool() {
+    if (!SAVED_ART) return el("p", { class: "debug-note", text: "公開したページで使います（PCで直接開いたときは、pc-images の画像を使います）。" });
+    const box = el("div", { class: "debug-art" });
+    savedArt.then(() => Art.menu(box, "", ""));
+    Art.change(updateParty);
+    return box;
+  }
+
   function setupDebug(problems) {
     const base = location.href.split(/[?#]/)[0];
     const online = /^https?:$/.test(location.protocol);
@@ -5773,6 +5798,8 @@
       presentTool(),
       el("h4", { text: "遊ぶ前の準備：PCだけのフォルダ（pc-images の名前の一覧と、4-3 の回想・4-6 の最後のイラスト）" }),
       pcFilesTool(),
+      el("h4", { text: "遊ぶ前の準備：iPhoneで使うイラスト（このブラウザの中だけに保存）" }),
+      savedArtTool(),
       el("h4", { text: "答えを暗号にする（駅名など、ページに書きたくない答え用）" }),
       secretTool(),
       el("h4", { text: "表示用に隠す（駅名・公園名を、画面には出したいとき用）" }),
