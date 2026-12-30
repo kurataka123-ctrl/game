@@ -4292,6 +4292,26 @@
     return btn;
   }
 
+  // 画像を設定する（iPhoneのタイトル画面）：押すと、そのまま画像を選ぶ画面をひらく。とじるとタイトルにもどる
+  function openArtSetup() {
+    const box = el("div", { class: "art-setup" });
+    openOverlay(el("div", { class: "panel" },
+      el("h2", { text: T("artSetupTitle") }),
+      el("p", { class: "panel-note", text: T("artSetupNote") }),
+      box,
+      el("button", { class: "btn primary", type: "button", text: T("close"), onclick: closeOverlay })), showTitle);
+    Art.menu(box, "btn", "");
+    box.querySelector(".artall").click();
+  }
+  function artSetupSlot() {
+    const slot = el("div", { hidden: true });
+    if (PHONE && SAVED_ART) savedArt.then(() => {
+      const n = Art.missing().length;
+      if (n) slot.replaceWith(el("button", { class: "btn", type: "button", text: Art.count() ? T("artSetupMore", { n }) : T("artSetup"), onclick: openArtSetup }));
+    });
+    return slot;
+  }
+
   function showTitle() {
     stopIntro();
     gen += 1;
@@ -4322,6 +4342,7 @@
         canResume ? el("button", { class: "btn primary", type: "button", text: T("resume"), onclick: () => resume(save) }) : null,
         el("button", { class: canResume ? "btn" : "btn primary", type: "button", text: T("newGame"), onclick: () => newGame(canResume) }),
         el("button", { class: "btn", type: "button", text: T("keywordButton"), onclick: showKeyword }),
+        artSetupSlot(),
         canReplay ? el("button", { class: "btn", type: "button", text: T("titleReplay"), onclick: () => openReplay(saved) }) : null,
         finished ? el("button", { class: "btn", type: "button", text: T("titleBonus"), onclick: () => openBonus(saved) }) : null,
         soundButton("btn ghost title-sound")),

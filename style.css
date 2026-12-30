@@ -2233,3 +2233,8 @@ button.replay-cell:active { transform: scale(.97); }
 .msg .avatar.saved-art {
   background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, .92), rgba(255, 255, 255, .55) 62%, transparent 80%), var(--c, #ddd);
 }
+/*  タイトル画面の「画像を設定する」 */
+.art-setup p { margin: 0 0 10px; line-height: 1.6; }
+.art-setup .small { font-size: 13px; color: var(--ink-soft); }
+.art-setup .artres:not(:empty) { padding: 8px 10px; border-radius: 10px; background: #fff0c9; }
+.art-setup .artgrid .btn { border-radius: 14px; }

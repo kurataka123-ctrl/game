@@ -70,17 +70,19 @@ const Art = (() => {
     return { n, bad, kept };
   };
   const clear = async () => { try { await run("readwrite", (s) => s.clear()); } catch { return false; } for (const k in urls) { URL.revokeObjectURL(urls[k]); delete urls[k]; } onChange(); return true; };
-  const byName = (f) => { const s = f.name.normalize("NFC").replace(/\.[^.]*$/, "").trim().toLowerCase(); return (LIST.find((x) => x[0] === s) || [])[0]; };
+  // ファイルの名前から、だれの絵かを決める（「eevee (1).png」「eevee 2.png」「イーブイ.png」でもよい）
+  const byName = (f) => { const s = f.name.normalize("NFKC").replace(/\.[^.]*$/, "").replace(/[\s_-]*(\(\d+\)|(?<=[\s_-])\d+)$/, "").trim().toLowerCase(); return (LIST.find((x) => x.includes(s)) || [])[0]; };
+  const missing = () => LIST.filter(([k]) => !urls[k]).map((x) => x[1]);
 
   // ---- 大人用のメニューの中身 ----
   const CSS = ".artgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.artgrid button{display:grid;justify-items:center;gap:2px;min-height:92px;padding:6px 2px;font-size:13px;line-height:1.3}.artgrid img,.artgrid i{width:54px;height:54px;object-fit:contain;font-style:normal;display:grid;place-items:center;font-size:13px;opacity:1}.artgrid i{opacity:.6}";
   const menu = (box, cls = "sub", warn = "") => {
     if (!document.getElementById("artcss")) document.head.insertAdjacentHTML("beforeend", `<style id="artcss">${CSS}</style>`);
     let slot = "", sure = false;
-    box.innerHTML = `${warn ? `<p class="artwarn"><b>${warn}</b></p>` : ""}<p class="artnow"></p><p class="small">選んだ絵は、この端末の中だけに保存します。どこにも送りません。第1話と第2話を同じブラウザでひらくときは、同じ絵を使います。</p><div class="stack"><button type="button" class="${cls} artall">絵をまとめて選ぶ</button></div><p class="small">名前が eevee.png や glaceon.png などの絵は、自動で当てはまります。ちがう名前の絵は、下のキャラクターを押して1枚ずつ選びます。</p><div class="artgrid"></div><p class="artres" role="status"></p><div class="stack"><button type="button" class="${cls} artdel">保存した絵を消す</button></div><input type="file" accept="image/*" multiple hidden class="artin"><input type="file" accept="image/*" hidden class="artone">`;
+    box.innerHTML = `${warn ? `<p class="artwarn"><b>${warn}</b></p>` : ""}<p class="artres" role="status"></p><p class="artnow"></p><p class="small">選んだ絵は、この端末の中だけに保存します。どこにも送りません。第1話と第2話を同じブラウザでひらくときは、同じ絵を使います。</p><div class="stack"><button type="button" class="${cls} artall">絵をまとめて選ぶ</button></div><p class="small">名前が eevee.png や glaceon.png などの絵は、自動で当てはまります。ちがう名前の絵は、下のキャラクターを押して1枚ずつ選びます。</p><div class="artgrid"></div><div class="stack"><button type="button" class="${cls} artdel">保存した絵を消す</button></div><input type="file" accept="image/*" multiple hidden class="artin"><input type="file" accept="image/*" hidden class="artone">`;
     const $ = (q) => box.querySelector(q), say = (t) => { $(".artres").textContent = t; };
     const draw = () => {
-      $(".artnow").textContent = count() ? `${LIST.length}匹のうち、${count()}匹の絵が入っています。` : "絵は入っていません。絵文字で進みます。";
+      $(".artnow").textContent = count() ? `${LIST.length}匹のうち、${count()}匹の絵が入っています。${missing().length ? `まだない絵：${missing().join("、")}` : ""}` : "絵は入っていません。絵文字で進みます。";
       $(".artgrid").innerHTML = LIST.map(([k, n]) => `<button type="button" class="${cls}" data-art="${k}">${urls[k] ? `<img src="${urls[k]}" alt="">` : "<i>なし</i>"}${n}</button>`).join("");
       box.querySelectorAll("[data-art]").forEach((b) => b.addEventListener("click", () => { slot = b.dataset.art; $(".artone").click(); }));
       sure = false; $(".artdel").textContent = "保存した絵を消す"; $(".artdel").hidden = !count();
@@ -96,5 +98,5 @@ const Art = (() => {
     $(".artdel").addEventListener("click", async () => { if (!sure) { sure = true; $(".artdel").textContent = "本当に消しますか？　もう一度押すと消えます"; return; } const ok = await clear(); draw(); say(ok ? "保存した絵を消しました。" : "消せませんでした。"); });
     draw();
   };
-  return { url: (n) => urls[key(n)] || "", count, load, menu, change: (f) => { onChange = f; }, names: LIST };
+  return { url: (n) => urls[key(n)] || "", count, missing, load, menu, change: (f) => { onChange = f; }, names: LIST };
 })();
